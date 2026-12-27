@@ -111,7 +111,9 @@ func TestAPIFlow(t *testing.T) {
 	if status != 201 {
 		t.Fatalf("create: %d %s", status, body)
 	}
-	var created struct{ ID string `json:"id"` }
+	var created struct {
+		ID string `json:"id"`
+	}
 	_ = json.Unmarshal(body, &created)
 	if created.ID == "" || strings.Contains(string(body), "top-secret-password") {
 		t.Fatalf("connection response leaked secret or missing ID: %s", body)

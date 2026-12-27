@@ -41,7 +41,9 @@ func NewCommand(cfg *config.Config, mgr *connmgr.Manager) *cobra.Command {
 			Short: "List connections",
 			RunE: func(cmd *cobra.Command, _ []string) error {
 				list, err := mgr.List()
-				if err != nil { return err }
+				if err != nil {
+					return err
+				}
 				rows := make([][]string, len(list))
 				for i, c := range list {
 					rows[i] = []string{c.ID, c.Name, c.Type, endpoint(c)}
@@ -54,9 +56,13 @@ func NewCommand(cfg *config.Config, mgr *connmgr.Manager) *cobra.Command {
 			Short: "Add a connection",
 			RunE: func(cmd *cobra.Command, _ []string) error {
 				c, err := flagsToConnection(cmd)
-				if err != nil { return err }
+				if err != nil {
+					return err
+				}
 				created, err := mgr.Add(c)
-				if err != nil { return err }
+				if err != nil {
+					return err
+				}
 				return out(created, []string{"ID", "NAME", "TYPE"}, [][]string{{created.ID, created.Name, created.Type}})
 			},
 		},
@@ -66,9 +72,13 @@ func NewCommand(cfg *config.Config, mgr *connmgr.Manager) *cobra.Command {
 			Args:  cobra.ExactArgs(1),
 			RunE: func(cmd *cobra.Command, args []string) error {
 				c, err := flagsToConnection(cmd)
-				if err != nil { return err }
+				if err != nil {
+					return err
+				}
 				updated, err := mgr.Update(args[0], c)
-				if err != nil { return err }
+				if err != nil {
+					return err
+				}
 				return out(updated, []string{"ID", "NAME", "TYPE"}, [][]string{{updated.ID, updated.Name, updated.Type}})
 			},
 		},
@@ -77,7 +87,9 @@ func NewCommand(cfg *config.Config, mgr *connmgr.Manager) *cobra.Command {
 			Short: "Delete a connection",
 			Args:  cobra.ExactArgs(1),
 			RunE: func(cmd *cobra.Command, args []string) error {
-				if err := mgr.Delete(args[0]); err != nil { return err }
+				if err := mgr.Delete(args[0]); err != nil {
+					return err
+				}
 				return out(map[string]bool{"deleted": true}, []string{"DELETED"}, [][]string{{args[0]}})
 			},
 		},
@@ -86,7 +98,9 @@ func NewCommand(cfg *config.Config, mgr *connmgr.Manager) *cobra.Command {
 			Short: "Test a connection",
 			Args:  cobra.ExactArgs(1),
 			RunE: func(cmd *cobra.Command, args []string) error {
-				if err := mgr.Test(cmd.Context(), args[0]); err != nil { return err }
+				if err := mgr.Test(cmd.Context(), args[0]); err != nil {
+					return err
+				}
 				return out(map[string]string{"status": "ok"}, []string{"STATUS"}, [][]string{{"ok"}})
 			},
 		},
@@ -101,7 +115,9 @@ func NewCommand(cfg *config.Config, mgr *connmgr.Manager) *cobra.Command {
 		Short: "Execute SQL",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			db, _, err := openSQL(cmd.Context(), mgr, connID)
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 			defer db.Close()
 			stmts := sqlengine.SplitStatements(query)
 			for _, s := range stmts {
@@ -110,10 +126,16 @@ func NewCommand(cfg *config.Config, mgr *connmgr.Manager) *cobra.Command {
 				}
 			}
 			results, err := mgr.Engine().Query(cmd.Context(), db, query, multi)
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 			for i := range results {
-				if results[i].Columns == nil { results[i].Columns = []string{} }
-				if results[i].Rows == nil { results[i].Rows = [][]any{} }
+				if results[i].Columns == nil {
+					results[i].Columns = []string{}
+				}
+				if results[i].Rows == nil {
+					results[i].Rows = [][]any{}
+				}
 			}
 			return out(results, []string{"RESULT", "COLUMNS", "ROWS", "AFFECTED", "MS"},
 				func() [][]string {
@@ -139,32 +161,50 @@ func NewCommand(cfg *config.Config, mgr *connmgr.Manager) *cobra.Command {
 		Short: "Inspect schemas, tables and columns",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			db, c, err := openSQL(cmd.Context(), mgr, connID)
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 			defer db.Close()
 			if !cmd.Flags().Changed("db") && schemaDB == "" {
 				schemas, err := sqlengine.Schemas(cmd.Context(), db, c)
-				if err != nil { return err }
+				if err != nil {
+					return err
+				}
 				return out(schemas, []string{"SCHEMA"}, func() [][]string {
 					r := make([][]string, len(schemas))
-					for i, s := range schemas { r[i] = []string{s.Name} }
+					for i, s := range schemas {
+						r[i] = []string{s.Name}
+					}
 					return r
 				}())
 			}
 			if !cmd.Flags().Changed("table") {
 				tables, err := sqlengine.Tables(cmd.Context(), db, c, schemaDB)
-				if err != nil { return err }
+				if err != nil {
+					return err
+				}
 				return out(tables, []string{"TABLE", "TYPE"}, func() [][]string {
 					r := make([][]string, len(tables))
-					for i, t := range tables { r[i] = []string{t.Name, t.Type} }
+					for i, t := range tables {
+						r[i] = []string{t.Name, t.Type}
+					}
 					return r
 				}())
 			}
 			table, _ := cmd.Flags().GetString("table")
 			ts, err := sqlengine.TableSchema(cmd.Context(), db, c, schemaDB, table)
-			if err != nil { return err }
-			if ts.Columns == nil { ts.Columns = []model.ColumnInfo{} }
-			if ts.Indexes == nil { ts.Indexes = []model.IndexInfo{} }
-			if ts.ForeignKeys == nil { ts.ForeignKeys = []model.ForeignKeyInfo{} }
+			if err != nil {
+				return err
+			}
+			if ts.Columns == nil {
+				ts.Columns = []model.ColumnInfo{}
+			}
+			if ts.Indexes == nil {
+				ts.Indexes = []model.IndexInfo{}
+			}
+			if ts.ForeignKeys == nil {
+				ts.ForeignKeys = []model.ForeignKeyInfo{}
+			}
 			return out(ts, []string{"COLUMN", "TYPE", "NULLABLE", "DEFAULT", "PK"}, func() [][]string {
 				r := make([][]string, len(ts.Columns))
 				for i, c := range ts.Columns {
@@ -188,12 +228,18 @@ func NewCommand(cfg *config.Config, mgr *connmgr.Manager) *cobra.Command {
 		Short: "SCAN keys",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			c, err := mgr.Get(connID)
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 			keys, next, err := mgr.Redis().Keys(cmd.Context(), c, 0, rMatch, rCount)
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 			return out(map[string]any{"keys": keys, "cursor": next}, []string{"KEY", "TYPE", "TTL"}, func() [][]string {
 				r := make([][]string, len(keys))
-				for i, k := range keys { r[i] = []string{k.Key, k.Type, strconv.FormatInt(k.TTL, 10)} }
+				for i, k := range keys {
+					r[i] = []string{k.Key, k.Type, strconv.FormatInt(k.TTL, 10)}
+				}
 				return r
 			}())
 		},
@@ -210,11 +256,17 @@ func NewCommand(cfg *config.Config, mgr *connmgr.Manager) *cobra.Command {
 		Short: "Read a key value",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			c, err := mgr.Get(connID)
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 			v, err := mgr.Redis().GetValue(cmd.Context(), c, rKey, rLimit)
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 			val := v.Value
-			if len(v.Items) > 0 { val = strings.Join(v.Items, "\n") }
+			if len(v.Items) > 0 {
+				val = strings.Join(v.Items, "\n")
+			}
 			return out(v, []string{"KEY", "TYPE", "TTL", "VALUE"}, [][]string{{v.Key, v.Type, strconv.FormatInt(v.TTL, 10), val}})
 		},
 	}
@@ -231,11 +283,19 @@ func NewCommand(cfg *config.Config, mgr *connmgr.Manager) *cobra.Command {
 		Short: "Get or set key TTL",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			c, err := mgr.Get(connID)
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 			ttl := int64(0)
-			if rClear { ttl = -1 } else if cmd.Flags().Changed("set") { ttl = rSet }
+			if rClear {
+				ttl = -1
+			} else if cmd.Flags().Changed("set") {
+				ttl = rSet
+			}
 			v, err := mgr.Redis().SetTTL(cmd.Context(), c, rKey, ttl)
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 			return out(map[string]int64{"ttl": v}, []string{"TTL"}, [][]string{{strconv.FormatInt(v, 10)}})
 		},
 	}
@@ -251,9 +311,13 @@ func NewCommand(cfg *config.Config, mgr *connmgr.Manager) *cobra.Command {
 		Short: "Show Redis INFO and DBSIZE",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			c, err := mgr.Get(connID)
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 			info, err := mgr.Redis().Info(cmd.Context(), c)
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 			return out(info, []string{"FIELD", "VALUE"}, [][]string{
 				{"redis_version", info["redis_version"]},
 				{"db_size", info["db_size"]},
@@ -270,10 +334,16 @@ func NewCommand(cfg *config.Config, mgr *connmgr.Manager) *cobra.Command {
 }
 
 func openSQL(ctx context.Context, mgr *connmgr.Manager, id string) (*sql.DB, model.Connection, error) {
-	if id == "" { return nil, model.Connection{}, fmt.Errorf("--conn is required") }
+	if id == "" {
+		return nil, model.Connection{}, fmt.Errorf("--conn is required")
+	}
 	c, err := mgr.Get(id)
-	if err != nil { return nil, c, err }
-	if c.Type == model.TypeRedis { return nil, c, fmt.Errorf("connection %s is Redis", id) }
+	if err != nil {
+		return nil, c, err
+	}
+	if c.Type == model.TypeRedis {
+		return nil, c, fmt.Errorf("connection %s is Redis", id)
+	}
 	db, err := sqlengine.Open(ctx, c)
 	return db, c, err
 }

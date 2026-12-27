@@ -31,12 +31,12 @@ var (
 const pageSize = 20
 
 type tuiModel struct {
-	mgr     *connmgr.Manager
-	view    string // conns | sql | redis
-	conns   []model.Connection
+	mgr      *connmgr.Manager
+	view     string // conns | sql | redis
+	conns    []model.Connection
 	filtered []model.Connection
-	cursor  int
-	search  textinput.Model
+	cursor   int
+	search   textinput.Model
 	searchOn bool
 
 	// SQL workspace
@@ -55,13 +55,13 @@ type tuiModel struct {
 	formIdx int
 
 	// Redis browser
-	rKeys    []model.RedisKeyInfo
-	rCursor  uint64
-	rIdx     int
-	rValue   string
-	rMeta    string
-	rTTL     textinput.Model
-	ttlEdit  bool
+	rKeys   []model.RedisKeyInfo
+	rCursor uint64
+	rIdx    int
+	rValue  string
+	rMeta   string
+	rTTL    textinput.Model
+	ttlEdit bool
 
 	confirmText string
 	confirmFn   func() string
@@ -275,11 +275,11 @@ func (m *tuiModel) viewRedisKey() {
 
 func (m *tuiModel) submitForm() {
 	c := model.Connection{
-		Name: strings.TrimSpace(m.form[0].Value()),
-		Type: strings.TrimSpace(m.form[1].Value()),
-		Host: strings.TrimSpace(m.form[2].Value()),
-		Port: atoi(m.form[3].Value()),
-		User: strings.TrimSpace(m.form[4].Value()),
+		Name:     strings.TrimSpace(m.form[0].Value()),
+		Type:     strings.TrimSpace(m.form[1].Value()),
+		Host:     strings.TrimSpace(m.form[2].Value()),
+		Port:     atoi(m.form[3].Value()),
+		User:     strings.TrimSpace(m.form[4].Value()),
 		Password: m.form[5].Value(),
 		Database: strings.TrimSpace(m.form[6].Value()),
 		FilePath: strings.TrimSpace(m.form[7].Value()),
@@ -447,9 +447,13 @@ func (m *tuiModel) updateTTL(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 func (m *tuiModel) updateConns(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "up", "k":
-		if m.cursor > 0 { m.cursor-- }
+		if m.cursor > 0 {
+			m.cursor--
+		}
 	case "down", "j":
-		if m.cursor < len(m.filtered)-1 { m.cursor++ }
+		if m.cursor < len(m.filtered)-1 {
+			m.cursor++
+		}
 	case "/":
 		m.searchOn = true
 		m.search.Focus()
@@ -460,7 +464,11 @@ func (m *tuiModel) updateConns(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.adding = true
 		m.formIdx = 0
 		for i := range m.form {
-			if i == 1 { m.form[i].SetValue("sqlite") } else { m.form[i].SetValue("") }
+			if i == 1 {
+				m.form[i].SetValue("sqlite")
+			} else {
+				m.form[i].SetValue("")
+			}
 			m.form[i].Blur()
 		}
 		m.form[0].Focus()
@@ -468,13 +476,22 @@ func (m *tuiModel) updateConns(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "t":
 		if c, ok := m.current(); ok {
 			err := m.mgr.Test(context.Background(), c.ID)
-			if err != nil { m.setStatus("测试失败: "+err.Error(), true) } else { m.setStatus("连接成功: "+c.Name, false) }
+			if err != nil {
+				m.setStatus("测试失败: "+err.Error(), true)
+			} else {
+				m.setStatus("连接成功: "+c.Name, false)
+			}
 		}
 	case "d":
 		if c, ok := m.current(); ok {
 			m.confirmText = "确认删除连接「" + c.Name + "」？"
 			m.confirmFn = func() string {
-				if err := m.mgr.Delete(c.ID); err != nil { m.setStatus(err.Error(), true) } else { m.reloadConns(); m.setStatus("已删除", false) }
+				if err := m.mgr.Delete(c.ID); err != nil {
+					m.setStatus(err.Error(), true)
+				} else {
+					m.reloadConns()
+					m.setStatus("已删除", false)
+				}
 				return ""
 			}
 		}
@@ -490,26 +507,44 @@ func (m *tuiModel) updateSQL(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		} else {
 			m.focus = (m.focus + 2) % 3
 		}
-		if m.focus == 1 { m.sqlInput.Focus() } else { m.sqlInput.Blur() }
+		if m.focus == 1 {
+			m.sqlInput.Focus()
+		} else {
+			m.sqlInput.Blur()
+		}
 		return m, nil
 	}
 	switch m.focus {
 	case 0: // tree
 		switch k {
 		case "left", "h":
-			if m.schemaIdx > 0 { m.schemaIdx--; m.tableIdx = 0; m.loadTree() }
+			if m.schemaIdx > 0 {
+				m.schemaIdx--
+				m.tableIdx = 0
+				m.loadTree()
+			}
 		case "right", "l":
-			if m.schemaIdx < len(m.schemas)-1 { m.schemaIdx++; m.tableIdx = 0; m.loadTree() }
+			if m.schemaIdx < len(m.schemas)-1 {
+				m.schemaIdx++
+				m.tableIdx = 0
+				m.loadTree()
+			}
 		case "up", "k":
-			if m.tableIdx > 0 { m.tableIdx-- }
+			if m.tableIdx > 0 {
+				m.tableIdx--
+			}
 		case "down", "j":
-			if m.tableIdx < len(m.tables)-1 { m.tableIdx++ }
+			if m.tableIdx < len(m.tables)-1 {
+				m.tableIdx++
+			}
 		case "enter":
 			if m.tableIdx < len(m.tables) && m.schemaIdx < len(m.schemas) {
 				schema := m.schemas[m.schemaIdx].Name
 				table := m.tables[m.tableIdx].Name
 				q := `"`
-				if c, ok := m.current(); ok && c.Type == model.TypeMySQL { q = "`" }
+				if c, ok := m.current(); ok && c.Type == model.TypeMySQL {
+					q = "`"
+				}
 				m.sqlInput.SetValue(fmt.Sprintf("SELECT * FROM %s%s%s.%s%s%s LIMIT 100;", q, schema, q, q, table, q))
 				m.focus = 1
 				m.sqlInput.Focus()
@@ -528,7 +563,9 @@ func (m *tuiModel) updateSQL(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		case "pgdown", "right":
 			m.resultPage++
 		case "pgup", "left":
-			if m.resultPage > 0 { m.resultPage-- }
+			if m.resultPage > 0 {
+				m.resultPage--
+			}
 		}
 	}
 	return m, nil
@@ -537,9 +574,13 @@ func (m *tuiModel) updateSQL(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 func (m *tuiModel) updateRedis(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "up", "k":
-		if m.rIdx > 0 { m.rIdx-- }
+		if m.rIdx > 0 {
+			m.rIdx--
+		}
 	case "down", "j":
-		if m.rIdx < len(m.rKeys)-1 { m.rIdx++ }
+		if m.rIdx < len(m.rKeys)-1 {
+			m.rIdx++
+		}
 	case "enter":
 		m.viewRedisKey()
 	case "n":
@@ -552,7 +593,12 @@ func (m *tuiModel) updateRedis(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		c, ok := m.current()
 		if ok && m.rIdx < len(m.rKeys) {
 			_, err := m.mgr.Redis().SetTTL(context.Background(), c, m.rKeys[m.rIdx].Key, -1)
-			if err != nil { m.setStatus(err.Error(), true) } else { m.setStatus("TTL 已清除", false); m.viewRedisKey() }
+			if err != nil {
+				m.setStatus(err.Error(), true)
+			} else {
+				m.setStatus("TTL 已清除", false)
+				m.viewRedisKey()
+			}
 		}
 	case "d":
 		if c, ok := m.current(); ok && m.rIdx < len(m.rKeys) {
@@ -560,7 +606,12 @@ func (m *tuiModel) updateRedis(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.confirmText = "确认删除 Key: " + key + " ？"
 			m.confirmFn = func() string {
 				_, err := m.mgr.Redis().Delete(context.Background(), c, []string{key}, true)
-				if err != nil { m.setStatus(err.Error(), true) } else { m.setStatus("已删除 "+key, false); m.loadRedisKeys(0) }
+				if err != nil {
+					m.setStatus(err.Error(), true)
+				} else {
+					m.setStatus("已删除 "+key, false)
+					m.loadRedisKeys(0)
+				}
 				return ""
 			}
 		}
@@ -593,7 +644,9 @@ func (m *tuiModel) View() string {
 	footer := dimStyle.Render("Tab 切焦点 · Enter 执行/进入 · Esc 返回 · / 搜索 · ? 帮助 · q 退出")
 	if m.status != "" {
 		style := okStyle
-		if m.isErr { style = errStyle }
+		if m.isErr {
+			style = errStyle
+		}
 		footer = style.Render(m.status) + "\n" + footer
 	}
 	return titleStyle.Render("DBManager TUI") + "  " + dimStyle.Render("["+m.view+"]") + "\n\n" + body + "\n\n" + footer
@@ -611,7 +664,7 @@ func (m *tuiModel) connsView() string {
 	for i, c := range m.filtered {
 		line := fmt.Sprintf("%-22s %-10s %s", c.Name, c.Type, endpointShort(c))
 		if i == m.cursor {
-			b.WriteString(selStyle.Render("> " + line) + "\n")
+			b.WriteString(selStyle.Render("> "+line) + "\n")
 		} else {
 			b.WriteString("  " + line + "\n")
 		}
@@ -625,7 +678,9 @@ func (m *tuiModel) formView() string {
 	labels := []string{"名称", "类型", "主机", "端口", "用户", "密码", "数据库", "SQLite 文件路径"}
 	for i, f := range m.form {
 		prefix := "  "
-		if i == m.formIdx { prefix = "> " }
+		if i == m.formIdx {
+			prefix = "> "
+		}
 		b.WriteString(prefix + fmt.Sprintf("%-16s", labels[i]) + f.View() + "\n")
 	}
 	return boxStyle.Width(m.width - 4).Render(b.String())
@@ -646,7 +701,7 @@ func (m *tuiModel) sqlView() string {
 	for i, t := range m.tables {
 		line := t.Name
 		if i == m.tableIdx && m.focus == 0 {
-			tree.WriteString(selStyle.Render("> " + line) + "\n")
+			tree.WriteString(selStyle.Render("> "+line) + "\n")
 		} else {
 			tree.WriteString("  " + line + "\n")
 		}
@@ -658,7 +713,9 @@ func (m *tuiModel) sqlView() string {
 
 	var right strings.Builder
 	label := func(s string) string {
-		if m.focus == 1 { return accentStyle.Render(s) }
+		if m.focus == 1 {
+			return accentStyle.Render(s)
+		}
 		return dimStyle.Render(s)
 	}
 	right.WriteString(label("SQL 输入 (Enter 执行)") + "\n" + m.sqlInput.View() + "\n")
@@ -682,12 +739,18 @@ func (m *tuiModel) renderResults(maxWidth int) string {
 		}
 		total = len(r.Rows)
 		end := start + pageSize
-		if end > len(r.Rows) { end = len(r.Rows) }
+		if end > len(r.Rows) {
+			end = len(r.Rows)
+		}
 		b.WriteString("  " + strings.Join(r.Columns, " | ") + "\n")
 		for i := start; i < end; i++ {
 			cells := make([]string, len(r.Columns))
 			for j := range cells {
-				if j < len(r.Rows[i]) { cells[j] = fmt.Sprint(r.Rows[i][j]) } else { cells[j] = "" }
+				if j < len(r.Rows[i]) {
+					cells[j] = fmt.Sprint(r.Rows[i][j])
+				} else {
+					cells[j] = ""
+				}
 			}
 			b.WriteString("  " + strings.Join(cells, " | ") + "\n")
 		}
@@ -710,12 +773,14 @@ func (m *tuiModel) redisView() string {
 	for i, k := range m.rKeys {
 		line := fmt.Sprintf("%s [%s ttl=%d]", k.Key, k.Type, k.TTL)
 		if i == m.rIdx {
-			list.WriteString(selStyle.Render("> " + line) + "\n")
+			list.WriteString(selStyle.Render("> "+line) + "\n")
 		} else {
 			list.WriteString("  " + line + "\n")
 		}
 	}
-	if len(m.rKeys) == 0 { list.WriteString(dimStyle.Render("(无 Key)")) }
+	if len(m.rKeys) == 0 {
+		list.WriteString(dimStyle.Render("(无 Key)"))
+	}
 	left := boxStyle.Width(40).Height(16).Render(list.String())
 
 	var right strings.Builder

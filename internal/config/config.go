@@ -13,15 +13,15 @@ import (
 
 // Config holds runtime configuration shared by WebUI, CLI and TUI.
 type Config struct {
-	Addr                  string `json:"addr"`
-	BasePath              string `json:"base_path"`
-	DataDir               string `json:"data_dir"`
-	LogLevel              string `json:"log_level"`
+	Addr                  string   `json:"addr"`
+	BasePath              string   `json:"base_path"`
+	DataDir               string   `json:"data_dir"`
+	LogLevel              string   `json:"log_level"`
 	AllowMultiStatement   bool     `json:"allow_multi_statement"`
 	DisableDangerousRedis bool     `json:"disable_dangerous_redis"`
 	ScanRoots             []string `json:"scan_roots,omitempty"`
 	MasterKey             string   `json:"master_key,omitempty"`
-	ConfigFile            string `json:"-"`
+	ConfigFile            string   `json:"-"`
 }
 
 // Default returns configuration with safe local-only defaults.

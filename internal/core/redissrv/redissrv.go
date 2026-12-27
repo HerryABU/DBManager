@@ -17,9 +17,9 @@ import (
 
 // Service wraps Redis operations with scan limits and dangerous-command controls.
 type Service struct {
-	MaxScanCount       int
-	MaxValueItems      int
-	DisableDangerous   bool
+	MaxScanCount     int
+	MaxValueItems    int
+	DisableDangerous bool
 }
 
 // New creates a Redis service with safe defaults.
@@ -34,12 +34,12 @@ func New(disableDangerous bool) *Service {
 // Client builds a go-redis client from a connection definition.
 func Client(c model.Connection) (*redis.Client, error) {
 	opts := &redis.Options{
-		Addr:     fmt.Sprintf("%s:%d", c.Host, c.Port),
-		Password: c.Password,
-		DB:            c.RedisDB,
-		DialTimeout:   5 * time.Second,
-		ReadTimeout:   5 * time.Second,
-		WriteTimeout:  5 * time.Second,
+		Addr:         fmt.Sprintf("%s:%d", c.Host, c.Port),
+		Password:     c.Password,
+		DB:           c.RedisDB,
+		DialTimeout:  5 * time.Second,
+		ReadTimeout:  5 * time.Second,
+		WriteTimeout: 5 * time.Second,
 	}
 	if c.TLS {
 		opts.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}

@@ -119,19 +119,19 @@ type TableSchema struct {
 
 // QueryResult is a normalized result of a SQL statement.
 type QueryResult struct {
-	Columns    []string       `json:"columns"`
-	Rows       [][]any        `json:"rows"`
-	Affected   int64          `json:"affected"`
-	DurationMs float64        `json:"duration_ms"`
-	Statement  string         `json:"statement,omitempty"`
+	Columns    []string `json:"columns"`
+	Rows       [][]any  `json:"rows"`
+	Affected   int64    `json:"affected"`
+	DurationMs float64  `json:"duration_ms"`
+	Statement  string   `json:"statement,omitempty"`
 }
 
 // RedisKeyInfo is a SCAN result item.
 type RedisKeyInfo struct {
-	Key   string `json:"key"`
-	Type  string `json:"type"`
-	TTL   int64  `json:"ttl"`
-	Size  int64  `json:"size,omitempty"`
+	Key  string `json:"key"`
+	Type string `json:"type"`
+	TTL  int64  `json:"ttl"`
+	Size int64  `json:"size,omitempty"`
 }
 
 // RedisValue is the typed value of a Redis key.
@@ -146,9 +146,9 @@ type RedisValue struct {
 
 // APIError is the unified JSON error envelope.
 type APIError struct {
-	Code   string `json:"code"`
+	Code    string `json:"code"`
 	Message string `json:"message"`
-	Detail string `json:"detail,omitempty"`
+	Detail  string `json:"detail,omitempty"`
 }
 
 func (e *APIError) Error() string { return e.Message }
