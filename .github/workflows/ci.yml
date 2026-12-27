@@ -14,13 +14,10 @@ jobs:
   test:
     name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    # Public macOS runners can stay queued and be cancelled before any step runs;
-    # keep macOS coverage without failing the whole workflow on runner availability.
-    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -49,6 +46,25 @@ jobs:
           else
             go build -o dbmanager ./cmd/dbmanager
           fi
+
+  test-macos:
+    name: Test (macos-latest, manual)
+    # Public macOS runners often stay queued and get cancelled; run on demand,
+    # while darwin binaries are always produced by the cross-compile matrix below.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test ./...
+      - name: Build
+        run: go build -o dbmanager ./cmd/dbmanager
 
   licenses:
     name: Dependency license compliance
