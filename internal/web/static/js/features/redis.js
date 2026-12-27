@@ -96,6 +96,16 @@
         scanRedis(0);
       } catch (e) { fail(e); }
     });
+    $("btnFlushAll").addEventListener("click", async () => {
+      const c = currentConn();
+      if (!c || c.type !== "redis") return;
+      if (!(await confirmBox("确认清空所有 Redis DB？此操作不可撤销！", "危险操作确认"))) return;
+      try {
+        await request(`/redis/${encodeURIComponent(c.id)}/flush`, { method: "POST", body: { all: true, force: true } });
+        toast("已清空所有 DB", "ok");
+        scanRedis(0);
+      } catch (e) { fail(e); }
+    });
   }
 
   D.scanRedis = scanRedis;
