@@ -69,4 +69,4 @@ go vet ./...
 gofmt -l .
 ```
 
-`.github/workflows/ci.yml` 在 Linux/Windows/macOS 三平台执行格式检查、vet、测试与构建，并用 `go-licenses` 校验依赖许可兼容性。
+`.github/workflows/ci.yml` 在 Linux/Windows/macOS 三平台执行格式检查、vet、测试与原生构建，并用 `go-licenses` 校验依赖许可兼容性；另以 `CGO_ENABLED=0` 交叉编译 linux/windows/darwin × amd64/arm64 共 6 个目标，产出 `dbmanager-<os>-<arch>[.exe]` 与 `.sha256` 校验文件并上传为 Artifacts。
