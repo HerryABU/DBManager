@@ -29,6 +29,16 @@ go build -o dbmanager ./cmd/dbmanager
 
 WebUI 的「目录扫描」页可递归发现 `.db/.sqlite/.sqlite3/.db3/.s3db/.sdb` 文件并一键导入为 SQLite 连接；可用 `DBM_SCAN_ROOTS`（分号或逗号分隔）限制允许扫描的根目录。
 
+## 在线编辑
+
+- **数据行**：数据浏览页支持新增行、按主键编辑行（明确区分 NULL 与空串）、删除行（二次确认），全部参数化执行。
+- **表结构**：支持新建/删除表、增删列、增删索引，破坏性 DDL 需二次确认；类型白名单与标识符转义防注入。
+- **Redis**：支持新建 String Key、按类型编辑 String/Hash/List/Set/ZSet 值、设置/清除 TTL、删除 Key、FlushDB（二次确认）。
+
+## 认证（可选）
+
+默认本地免登录；设置 `DBM_AUTH_USER` 与 `DBM_AUTH_PASSWORD` 后开启 HMAC 签名的 HttpOnly Session Cookie 登录，未登录访问 API 返回 401，前端自动弹出登录框。
+
 ## 配置与密钥
 
 配置文件默认位于 `%LOCALAPPDATA%\dbmanager\config.json`（Linux/macOS: `~/.config/dbmanager/config.json`），可用 `DBM_CONFIG` 指定。支持环境变量覆盖：
@@ -43,15 +53,20 @@ WebUI 的「目录扫描」页可递归发现 `.db/.sqlite/.sqlite3/.db3/.s3db/.
 | `DBM_ALLOW_MULTI_STATEMENT` | 允许多语句 SQL，默认 `false` |
 | `DBM_DISABLE_DANGEROUS_REDIS` | 禁用 FlushDB/FlushAll/批量删除，默认 `false` |
 | `DBM_SCAN_ROOTS` | 目录扫描允许的根目录（分号/逗号分隔），默认不限 |
+| `DBM_AUTH_USER` / `DBM_AUTH_PASSWORD` | 开启 WebUI 登录（默认免登录） |
 
 连接密码使用 ChaCha20-Poly1305 加密落盘，列表和日志均不返回明文。危险 SQL / Redis 操作需二次确认。
 
 ## Web API
 
-`GET/POST /api/connections`、`PUT/DELETE /api/connections/{id}`、`POST /api/connections/{id}/test`、`GET /api/connections/{id}/schemas`、`.../tables`、`.../columns`、`.../rows`、`POST /api/connections/{id}/query`、`GET /api/redis/{id}/keys|key|info`、`POST /api/redis/{id}/ttl|flush`、`DELETE /api/redis/{id}/keys`。错误统一为 `{ "code", "message", "detail" }`。
+`GET/POST /api/connections`、`PUT/DELETE /api/connections/{id}`、`POST /api/connections/{id}/test`、`GET /api/connections/{id}/schemas`、`.../tables`、`.../columns`、`.../rows`、`POST /api/connections/{id}/query`、`POST/PUT/DELETE .../tables/{table}/rows`（行编辑）、`POST/DELETE .../schemas/{schema}/tables`（建/删表及列、索引）、`GET /api/scan`、`POST /api/scan/import`、`GET /api/redis/{id}/keys|key|info`、`POST /api/redis/{id}/ttl|flush|value`、`DELETE /api/redis/{id}/keys`、`POST /api/login|logout`、`GET /api/me`。错误统一为 `{ "code", "message", "detail" }`。
 
-## 测试
+## 测试与 CI
 
 ```bash
 go test ./...
+go vet ./...
+gofmt -l .
 ```
+
+`.github/workflows/ci.yml` 在 Linux/Windows/macOS 三平台执行格式检查、vet、测试与构建，并用 `go-licenses` 校验依赖许可兼容性。
