@@ -20,6 +20,8 @@ type Config struct {
 	AllowMultiStatement   bool     `json:"allow_multi_statement"`
 	DisableDangerousRedis bool     `json:"disable_dangerous_redis"`
 	ScanRoots             []string `json:"scan_roots,omitempty"`
+	AuthUser              string   `json:"auth_user,omitempty"`
+	AuthPassword          string   `json:"auth_password,omitempty"`
 	MasterKey             string   `json:"master_key,omitempty"`
 	ConfigFile            string   `json:"-"`
 }
@@ -93,6 +95,12 @@ func applyEnv(cfg *Config) {
 		if b, err := strconv.ParseBool(v); err == nil {
 			cfg.DisableDangerousRedis = b
 		}
+	}
+	if v := os.Getenv("DBM_AUTH_USER"); v != "" {
+		cfg.AuthUser = v
+	}
+	if v := os.Getenv("DBM_AUTH_PASSWORD"); v != "" {
+		cfg.AuthPassword = v
 	}
 	if v := os.Getenv("DBM_SCAN_ROOTS"); v != "" {
 		parts := strings.FieldsFunc(v, func(r rune) bool { return r == ';' || r == ',' })

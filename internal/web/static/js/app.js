@@ -11,18 +11,20 @@
   };
 
   document.addEventListener("DOMContentLoaded", function () {
-    D.$("tabs").addEventListener("click", e => {
-      const b = e.target.closest("button[data-tab]");
-      if (b) D.switchTab(b.dataset.tab);
+    D.boot(function () {
+      D.$("tabs").addEventListener("click", e => {
+        const b = e.target.closest("button[data-tab]");
+        if (b) D.switchTab(b.dataset.tab);
+      });
+      D.initConnections();
+      D.initSQL();
+      D.initBrowser();
+      D.initRedis();
+      if (D.initScan) D.initScan();
+      if (D.initRowsEdit) D.initRowsEdit();
+      if (D.initDDLEdit) D.initDDLEdit();
+      if (D.initRedisEdit) D.initRedisEdit();
+      D.loadConnections();
     });
-    D.initConnections();
-    D.initSQL();
-    D.initBrowser();
-    D.initRedis();
-    if (D.initScan) D.initScan();
-    if (D.initRowsEdit) D.initRowsEdit();
-    if (D.initDDLEdit) D.initDDLEdit();
-    if (D.initRedisEdit) D.initRedisEdit();
-    D.loadConnections();
   });
 })(window.DBM);

@@ -10,11 +10,13 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
 	"github.com/HerryABU/DBManager/internal/config"
 	"github.com/HerryABU/DBManager/internal/core/connmgr"
+	"github.com/HerryABU/DBManager/internal/web/handlers/auth"
 	"github.com/HerryABU/DBManager/internal/web/handlers/common"
 	"github.com/HerryABU/DBManager/internal/web/handlers/connections"
 	redishandler "github.com/HerryABU/DBManager/internal/web/handlers/redis"
@@ -35,8 +37,17 @@ type Server struct {
 	handler http.Handler
 }
 
-// New builds the HTTP handler with routes rooted at cfg.BasePath.
+// New builds the HTTP handler, loading the signing key from the local key file.
 func New(cfg *config.Config, mgr *connmgr.Manager) (*Server, error) {
+	key, err := os.ReadFile(cfg.KeyPath())
+	if err != nil {
+		key = []byte(cfg.MasterKey)
+	}
+	return NewWithKey(cfg, mgr, key)
+}
+
+// NewWithKey builds the HTTP handler with an explicit session signing key.
+func NewWithKey(cfg *config.Config, mgr *connmgr.Manager, key []byte) (*Server, error) {
 	s := &Server{cfg: cfg, mgr: mgr}
 	mux := http.NewServeMux()
 	deps := common.Deps{Cfg: cfg, Mgr: mgr}
@@ -44,6 +55,8 @@ func New(cfg *config.Config, mgr *connmgr.Manager) (*Server, error) {
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		common.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
+	authHandler := auth.Handler{Deps: deps, Key: key}
+	authHandler.Register(mux)
 	connections.Handler{Deps: deps}.Register(mux)
 	sqlhandler.Handler{Deps: deps}.Register(mux)
 	sqlrows.Handler{Deps: deps}.Register(mux)
@@ -52,10 +65,11 @@ func New(cfg *config.Config, mgr *connmgr.Manager) (*Server, error) {
 	redisvalue.Handler{Deps: deps}.Register(mux)
 	scan.Handler{Deps: deps}.Register(mux)
 	s.registerStatic(mux)
+	protected := authHandler.Wrap(mux)
 
 	base := cfg.BasePath
 	if base == "/" || base == "" {
-		s.handler = s.recoverMiddleware(mux)
+		s.handler = s.recoverMiddleware(protected)
 	} else {
 		prefix := strings.TrimRight(base, "/")
 		s.handler = s.recoverMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -69,7 +83,7 @@ func New(cfg *config.Config, mgr *connmgr.Manager) (*Server, error) {
 			}
 			clone := r.Clone(r.Context())
 			clone.URL.Path = strings.TrimPrefix(r.URL.Path, prefix)
-			mux.ServeHTTP(w, clone)
+			protected.ServeHTTP(w, clone)
 		}))
 	}
 	return s, nil

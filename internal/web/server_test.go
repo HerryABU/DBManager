@@ -317,3 +317,70 @@ func TestDDLAPI(t *testing.T) {
 		t.Fatalf("drop table: %d %s", status, body)
 	}
 }
+
+func TestOptionalSessionAuth(t *testing.T) {
+	cfg := &config.Config{
+		Addr: "127.0.0.1:0", BasePath: "/", DataDir: t.TempDir(), LogLevel: "error",
+		AuthUser: "admin", AuthPassword: "secret",
+	}
+	if err := cfg.Normalize(); err != nil {
+		t.Fatal(err)
+	}
+	protector, err := crypto.Init("test-master-key", cfg.KeyPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	mgr, err := connmgr.New(cfg, protector)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv, err := NewWithKey(cfg, mgr, protector.Key())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts := httptest.NewServer(srv.Handler())
+	defer ts.Close()
+	client := ts.Client()
+
+	status, body := doJSON(t, client, "GET", ts.URL+"/api/me", nil)
+	if status != 200 || !strings.Contains(string(body), `"auth_required":true`) {
+		t.Fatalf("me: %d %s", status, body)
+	}
+	status, _ = doJSON(t, client, "GET", ts.URL+"/api/connections", nil)
+	if status != 401 {
+		t.Fatalf("expected 401 without session, got %d", status)
+	}
+	status, _ = doJSON(t, client, "POST", ts.URL+"/api/login", map[string]any{"username": "admin", "password": "wrong"})
+	if status != 401 {
+		t.Fatalf("expected 401 on wrong password, got %d", status)
+	}
+	req, _ := http.NewRequest("POST", ts.URL+"/api/login", strings.NewReader(`{"username":"admin","password":"secret"}`))
+	req.Header.Set("Content-Type", "application/json")
+	res, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = res.Body.Close()
+	if res.StatusCode != 200 {
+		t.Fatalf("login failed: %d", res.StatusCode)
+	}
+	var session *http.Cookie
+	for _, c := range res.Cookies() {
+		if c.Name == "dbm_session" {
+			session = c
+		}
+	}
+	if session == nil {
+		t.Fatal("missing session cookie")
+	}
+	req, _ = http.NewRequest("GET", ts.URL+"/api/connections", nil)
+	req.AddCookie(session)
+	res, err = client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = res.Body.Close()
+	if res.StatusCode != 200 {
+		t.Fatalf("expected 200 with session, got %d", res.StatusCode)
+	}
+}

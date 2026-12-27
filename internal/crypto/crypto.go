@@ -21,6 +21,7 @@ const keyFilePerm = 0o600
 // Protector encrypts connection credentials using ChaCha20-Poly1305 AEAD.
 type Protector struct {
 	aead        cipher.AEAD
+	key         []byte
 	generated   bool
 	keyFilePath string
 }
@@ -36,7 +37,7 @@ func Init(masterKeyEnv, keyFilePath string) (*Protector, error) {
 	if err != nil {
 		return nil, fmt.Errorf("init aead: %w", err)
 	}
-	return &Protector{aead: aead, generated: generated, keyFilePath: keyFilePath}, nil
+	return &Protector{aead: aead, key: key, generated: generated, keyFilePath: keyFilePath}, nil
 }
 
 func resolveKey(env, keyFilePath string) ([]byte, bool, error) {
@@ -121,3 +122,10 @@ func (p *Protector) Generated() bool { return p.generated }
 
 // KeyPath reports where the auto-generated key was stored.
 func (p *Protector) KeyPath() string { return p.keyFilePath }
+
+// Key returns a copy of the derived master key for HMAC/session signing.
+func (p *Protector) Key() []byte {
+	out := make([]byte, len(p.key))
+	copy(out, p.key)
+	return out
+}

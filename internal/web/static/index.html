@@ -205,6 +205,20 @@
     </div>
   </div>
 
+  <!-- Login modal -->
+  <div class="modal-bg" id="authModal" style="display:none">
+    <div class="modal card">
+      <h3>登录 DBManager</h3>
+      <div class="form-grid">
+        <label>用户名 <input id="auUser" autocomplete="username"></label>
+        <label>密码 <input id="auPass" type="password" autocomplete="current-password"></label>
+      </div>
+      <div class="modal-actions">
+        <button class="primary" id="btnAuthLogin">登录</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Confirm modal -->
   <div class="modal-bg" id="confirmModal" style="display:none">
     <div class="modal card">
@@ -228,6 +242,7 @@
   <script src="static/js/rows-edit.js"></script>
   <script src="static/js/ddl-edit.js"></script>
   <script src="static/js/redis-edit.js"></script>
+  <script src="static/js/auth.js"></script>
   <script src="static/js/app.js"></script>
 </body>
 </html>
