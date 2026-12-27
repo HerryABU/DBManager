@@ -12,6 +12,9 @@ jobs:
   test:
     name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    # Public macOS runners can stay queued and be cancelled before any step runs;
+    # keep macOS coverage without failing the whole workflow on runner availability.
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     strategy:
       fail-fast: false
       matrix:
