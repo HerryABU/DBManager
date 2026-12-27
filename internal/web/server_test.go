@@ -91,7 +91,7 @@ func TestAPIFlow(t *testing.T) {
 	if res.StatusCode != 200 || !strings.Contains(string(page), "DBManager") {
 		t.Fatalf("index: %d", res.StatusCode)
 	}
-	for _, asset := range []string{"/static/app.js", "/static/style.css"} {
+	for _, asset := range []string{"/static/js/core.js", "/static/js/app.js", "/static/style.css"} {
 		res, err := client.Get(base + asset)
 		if err != nil {
 			t.Fatal(err)

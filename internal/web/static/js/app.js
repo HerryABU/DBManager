@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+(function (D) {
+  D.onSelectConnection = function (c) {
+    D.switchTab(c && c.type === "redis" ? "redis" : "sql");
+    if (!c) return;
+    if (c.type === "redis") D.scanRedis();
+    else {
+      D.loadTree();
+      D.loadBrowserSchemas();
+    }
+  };
+
+  document.addEventListener("DOMContentLoaded", function () {
+    D.$("tabs").addEventListener("click", e => {
+      const b = e.target.closest("button[data-tab]");
+      if (b) D.switchTab(b.dataset.tab);
+    });
+    D.initConnections();
+    D.initSQL();
+    D.initBrowser();
+    D.initRedis();
+    if (D.initScan) D.initScan();
+    if (D.initRowsEdit) D.initRowsEdit();
+    if (D.initDDLEdit) D.initDDLEdit();
+    if (D.initRedisEdit) D.initRedisEdit();
+    D.loadConnections();
+  });
+})(window.DBM);

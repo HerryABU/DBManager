@@ -15,7 +15,10 @@ import (
 
 	"github.com/HerryABU/DBManager/internal/config"
 	"github.com/HerryABU/DBManager/internal/core/connmgr"
-	"github.com/HerryABU/DBManager/internal/core/model"
+	"github.com/HerryABU/DBManager/internal/web/handlers/common"
+	"github.com/HerryABU/DBManager/internal/web/handlers/connections"
+	redishandler "github.com/HerryABU/DBManager/internal/web/handlers/redis"
+	sqlhandler "github.com/HerryABU/DBManager/internal/web/handlers/sql"
 )
 
 //go:embed static/*
@@ -32,23 +35,15 @@ type Server struct {
 func New(cfg *config.Config, mgr *connmgr.Manager) (*Server, error) {
 	s := &Server{cfg: cfg, mgr: mgr}
 	mux := http.NewServeMux()
-	s.registerRoutes(mux)
+	deps := common.Deps{Cfg: cfg, Mgr: mgr}
 
-	assets := http.FileServer(http.FS(staticFS))
-	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/" || r.URL.Path == "/index.html" {
-			b, err := fs.ReadFile(staticFS, "static/index.html")
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
-				return
-			}
-			page := strings.ReplaceAll(string(b), "__DBM_BASE__", cfg.BasePath)
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			_, _ = w.Write([]byte(page))
-			return
-		}
-		assets.ServeHTTP(w, r)
+	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
+		common.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
+	connections.Handler{Deps: deps}.Register(mux)
+	sqlhandler.Handler{Deps: deps}.Register(mux)
+	redishandler.Handler{Deps: deps}.Register(mux)
+	s.registerStatic(mux)
 
 	base := cfg.BasePath
 	if base == "/" || base == "" {
@@ -72,12 +67,30 @@ func New(cfg *config.Config, mgr *connmgr.Manager) (*Server, error) {
 	return s, nil
 }
 
+func (s *Server) registerStatic(mux *http.ServeMux) {
+	assets := http.FileServer(http.FS(staticFS))
+	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" || r.URL.Path == "/index.html" {
+			b, err := fs.ReadFile(staticFS, "static/index.html")
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+			page := strings.ReplaceAll(string(b), "__DBM_BASE__", s.cfg.BasePath)
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			_, _ = w.Write([]byte(page))
+			return
+		}
+		assets.ServeHTTP(w, r)
+	})
+}
+
 func (s *Server) recoverMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() {
 			if v := recover(); v != nil {
 				slog.Error("http panic", "path", r.URL.Path, "panic", v)
-				writeError(w, http.StatusInternalServerError, "internal_error", "internal server error", fmt.Sprint(v))
+				common.WriteError(w, http.StatusInternalServerError, "internal_error", "internal server error", fmt.Sprint(v))
 			}
 		}()
 		next.ServeHTTP(w, r)
@@ -113,22 +126,4 @@ func (s *Server) Run(ctx context.Context) error {
 		defer cancel()
 		return srv.Shutdown(shutdownCtx)
 	}
-}
-
-func writeJSON(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.WriteHeader(status)
-	_ = encodeJSON(w, v)
-}
-
-func writeError(w http.ResponseWriter, status int, code, message, detail string) {
-	writeJSON(w, status, model.APIError{Code: code, Message: message, Detail: detail})
-}
-
-func badRequest(w http.ResponseWriter, err error) {
-	writeError(w, http.StatusBadRequest, "bad_request", err.Error(), "")
-}
-
-func notFound(w http.ResponseWriter, msg string) {
-	writeError(w, http.StatusNotFound, "not_found", msg, "")
 }
