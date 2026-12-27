@@ -12,6 +12,7 @@ import (
 	"github.com/HerryABU/DBManager/internal/config"
 	"github.com/HerryABU/DBManager/internal/core/connmgr"
 	"github.com/HerryABU/DBManager/internal/core/model"
+	"github.com/HerryABU/DBManager/internal/core/scanner"
 	"github.com/HerryABU/DBManager/internal/core/sqlengine"
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
@@ -63,6 +64,13 @@ type tuiModel struct {
 	rTTL    textinput.Model
 	ttlEdit bool
 
+	// Directory scan
+	cfgScanRoots []string
+	scanning     bool
+	scanDir      textinput.Model
+	scanFiles    []scanner.FileEntry
+	scanCursor   int
+
 	confirmText string
 	confirmFn   func() string
 
@@ -74,14 +82,14 @@ type tuiModel struct {
 }
 
 // Run launches the full-screen terminal UI.
-func Run(_ *config.Config, mgr *connmgr.Manager) error {
-	m := newModel(mgr)
+func Run(cfg *config.Config, mgr *connmgr.Manager) error {
+	m := newModel(cfg, mgr)
 	p := tea.NewProgram(&m, tea.WithAltScreen())
 	_, err := p.Run()
 	return err
 }
 
-func newModel(mgr *connmgr.Manager) tuiModel {
+func newModel(cfg *config.Config, mgr *connmgr.Manager) tuiModel {
 	sqlIn := textinput.New()
 	sqlIn.Placeholder = "SELECT * FROM ... (Enter 执行)"
 	sqlIn.Prompt = "SQL> "
@@ -102,9 +110,13 @@ func newModel(mgr *connmgr.Manager) tuiModel {
 		}
 		form[i] = f
 	}
+	scanDir := textinput.New()
+	scanDir.Placeholder = "输入要扫描的目录"
+	scanDir.Prompt = "DIR> "
+
 	m := tuiModel{
 		mgr: mgr, view: "conns", sqlInput: sqlIn, search: search,
-		form: form, rTTL: ttl,
+		form: form, rTTL: ttl, scanDir: scanDir, cfgScanRoots: cfg.ScanRoots,
 	}
 	m.reloadConns()
 	return m
@@ -358,6 +370,9 @@ func (m *tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, cmd
 		}
 
+		if m.scanning {
+			return m.updateScan(msg)
+		}
 		if k == "q" {
 			return m, tea.Quit
 		}
@@ -460,6 +475,8 @@ func (m *tuiModel) updateConns(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "enter":
 		m.openCurrent()
+	case "s":
+		m.startScan()
 	case "a":
 		m.adding = true
 		m.formIdx = 0
@@ -625,6 +642,8 @@ func (m *tuiModel) View() string {
 	}
 	var body string
 	switch {
+	case m.scanning:
+		body = m.scanView()
 	case m.showHelp:
 		body = m.helpView()
 	case m.adding:
@@ -657,7 +676,7 @@ func (m *tuiModel) connsView() string {
 		return boxStyle.Width(m.width - 4).Render("搜索连接：\n" + m.search.View())
 	}
 	var b strings.Builder
-	b.WriteString(accentStyle.Render("连接列表") + "  " + dimStyle.Render("(a 新增 / t 测试 / d 删除 / Enter 进入)") + "\n")
+	b.WriteString(accentStyle.Render("连接列表") + "  " + dimStyle.Render("(a 新增 / s 目录扫描 / t 测试 / d 删除 / Enter 进入)") + "\n")
 	if len(m.filtered) == 0 {
 		b.WriteString(dimStyle.Render("暂无连接，按 a 新建"))
 	}
@@ -801,7 +820,7 @@ func (m *tuiModel) helpView() string {
 			"Enter             执行 / 进入 / 提交\n" +
 			"Esc               返回上一级\n" +
 			"/                 搜索连接\n" +
-			"a / t / d          新增 / 测试 / 删除连接\n" +
+			"a / s / t / d      新增 / 目录扫描 / 测试 / 删除连接\n" +
 			"← / →             切换 schema\n" +
 			"PgUp / PgDn       结果集翻页\n" +
 			"n / t / c / d      Redis 下一页 / 设 TTL / 清 TTL / 删除\n" +
