@@ -17,9 +17,10 @@ type Config struct {
 	BasePath              string `json:"base_path"`
 	DataDir               string `json:"data_dir"`
 	LogLevel              string `json:"log_level"`
-	AllowMultiStatement   bool   `json:"allow_multi_statement"`
-	DisableDangerousRedis bool   `json:"disable_dangerous_redis"`
-	MasterKey             string `json:"master_key,omitempty"`
+	AllowMultiStatement   bool     `json:"allow_multi_statement"`
+	DisableDangerousRedis bool     `json:"disable_dangerous_redis"`
+	ScanRoots             []string `json:"scan_roots,omitempty"`
+	MasterKey             string   `json:"master_key,omitempty"`
 	ConfigFile            string `json:"-"`
 }
 
@@ -91,6 +92,15 @@ func applyEnv(cfg *Config) {
 	if v := os.Getenv("DBM_DISABLE_DANGEROUS_REDIS"); v != "" {
 		if b, err := strconv.ParseBool(v); err == nil {
 			cfg.DisableDangerousRedis = b
+		}
+	}
+	if v := os.Getenv("DBM_SCAN_ROOTS"); v != "" {
+		parts := strings.FieldsFunc(v, func(r rune) bool { return r == ';' || r == ',' })
+		cfg.ScanRoots = nil
+		for _, p := range parts {
+			if s := strings.TrimSpace(p); s != "" {
+				cfg.ScanRoots = append(cfg.ScanRoots, s)
+			}
 		}
 	}
 }

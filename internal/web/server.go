@@ -18,6 +18,7 @@ import (
 	"github.com/HerryABU/DBManager/internal/web/handlers/common"
 	"github.com/HerryABU/DBManager/internal/web/handlers/connections"
 	redishandler "github.com/HerryABU/DBManager/internal/web/handlers/redis"
+	"github.com/HerryABU/DBManager/internal/web/handlers/scan"
 	sqlhandler "github.com/HerryABU/DBManager/internal/web/handlers/sql"
 )
 
@@ -43,6 +44,7 @@ func New(cfg *config.Config, mgr *connmgr.Manager) (*Server, error) {
 	connections.Handler{Deps: deps}.Register(mux)
 	sqlhandler.Handler{Deps: deps}.Register(mux)
 	redishandler.Handler{Deps: deps}.Register(mux)
+	scan.Handler{Deps: deps}.Register(mux)
 	s.registerStatic(mux)
 
 	base := cfg.BasePath

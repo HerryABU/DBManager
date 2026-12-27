@@ -24,7 +24,10 @@ go build -o dbmanager ./cmd/dbmanager
 ./dbmanager cli sql --conn <id> --query "SELECT 1" --json
 ./dbmanager cli schema --conn <id> --db main --table items
 ./dbmanager cli redis keys --conn <id> --match "*" --count 100
+./dbmanager cli scan --dir /path/to/data --depth 3 --add --json
 ```
+
+WebUI 的「目录扫描」页可递归发现 `.db/.sqlite/.sqlite3/.db3/.s3db/.sdb` 文件并一键导入为 SQLite 连接；可用 `DBM_SCAN_ROOTS`（分号或逗号分隔）限制允许扫描的根目录。
 
 ## 配置与密钥
 
@@ -39,6 +42,7 @@ go build -o dbmanager ./cmd/dbmanager
 | `DBM_MASTER_KEY` | 主密钥；未设置时首次启动自动生成 `<data_dir>/master.key` 并提示备份 |
 | `DBM_ALLOW_MULTI_STATEMENT` | 允许多语句 SQL，默认 `false` |
 | `DBM_DISABLE_DANGEROUS_REDIS` | 禁用 FlushDB/FlushAll/批量删除，默认 `false` |
+| `DBM_SCAN_ROOTS` | 目录扫描允许的根目录（分号/逗号分隔），默认不限 |
 
 连接密码使用 ChaCha20-Poly1305 加密落盘，列表和日志均不返回明文。危险 SQL / Redis 操作需二次确认。
 

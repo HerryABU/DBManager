@@ -15,6 +15,7 @@
       <button data-tab="sql">SQL 工作区</button>
       <button data-tab="browser">数据浏览</button>
       <button data-tab="redis">Redis 浏览器</button>
+      <button data-tab="scan">目录扫描</button>
     </nav>
     <div class="topbar-right">
       <label for="connSelect">当前连接</label>
@@ -107,6 +108,21 @@
         </div>
       </div>
     </section>
+    <!-- Directory scan -->
+    <section class="page" id="page-scan">
+      <div class="toolbar card">
+        <label>扫描目录 <input id="scDir" style="width:340px" placeholder="输入本地目录，如 C:\Users\name\data"></label>
+        <label>深度 <input id="scDepth" type="number" value="3" min="1" max="12" style="width:70px"></label>
+        <label>上限 <input id="scMax" type="number" value="300" min="1" max="5000" style="width:80px"></label>
+        <button class="primary" id="btnScanDir">扫描</button>
+        <button id="btnImportAll">导入选中为连接</button>
+        <span id="scMeta" class="muted"></span>
+      </div>
+      <div class="card">
+        <div class="result-head"><strong>发现的数据库文件</strong><span id="scStatus" class="muted"></span></div>
+        <div id="scResult" class="table-wrap empty">输入目录并点击「扫描」</div>
+      </div>
+    </section>
   </main>
 
   <!-- Connection modal -->
@@ -162,6 +178,7 @@
   <script src="static/js/sql.js"></script>
   <script src="static/js/browser.js"></script>
   <script src="static/js/redis.js"></script>
+  <script src="static/js/scan.js"></script>
   <script src="static/js/app.js"></script>
 </body>
 </html>

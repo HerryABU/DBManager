@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -178,5 +179,45 @@ func TestBasePath(t *testing.T) {
 	_ = res.Body.Close()
 	if res.StatusCode != 404 {
 		t.Fatalf("outside base path should be 404, got %d", res.StatusCode)
+	}
+}
+
+func TestScanAPI(t *testing.T) {
+	ts, _ := newTestServer(t, "/")
+	client := ts.Client()
+	scanRoot := t.TempDir()
+	dbFile := filepath.Join(scanRoot, "found.sqlite")
+	if err := os.WriteFile(dbFile, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(scanRoot, "ignore.txt"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	status, body := doJSON(t, client, "GET", ts.URL+"/api/scan?dir="+url.QueryEscape(scanRoot)+"&depth=2", nil)
+	if status != 200 {
+		t.Fatalf("scan: %d %s", status, body)
+	}
+	var scanned struct {
+		Files []struct {
+			Path      string `json:"path"`
+			Name      string `json:"name"`
+			Connected bool   `json:"connected"`
+		} `json:"files"`
+	}
+	if err := json.Unmarshal(body, &scanned); err != nil {
+		t.Fatal(err)
+	}
+	if len(scanned.Files) != 1 || scanned.Files[0].Name != "found.sqlite" || scanned.Files[0].Connected {
+		t.Fatalf("unexpected scan result: %s", body)
+	}
+
+	status, body = doJSON(t, client, "POST", ts.URL+"/api/scan/import", map[string]any{"paths": []string{dbFile}})
+	if status != 200 || !strings.Contains(string(body), "found") {
+		t.Fatalf("import: %d %s", status, body)
+	}
+	status, body = doJSON(t, client, "GET", ts.URL+"/api/scan?dir="+url.QueryEscape(scanRoot)+"&depth=2", nil)
+	if status != 200 || !strings.Contains(string(body), `"connected":true`) {
+		t.Fatalf("rescan should mark connected: %d %s", status, body)
 	}
 }
