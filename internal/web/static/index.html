@@ -1,0 +1,162 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DBManager</title>
+  <link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">DBManager <span class="badge">WebUI</span></div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="connections" class="active">连接管理</button>
+      <button data-tab="sql">SQL 工作区</button>
+      <button data-tab="browser">数据浏览</button>
+      <button data-tab="redis">Redis 浏览器</button>
+    </nav>
+    <div class="topbar-right">
+      <label for="connSelect">当前连接</label>
+      <select id="connSelect"><option value="">-- 未选择 --</option></select>
+      <span id="connType" class="pill"></span>
+    </div>
+  </header>
+
+  <main>
+    <!-- Connections -->
+    <section class="page active" id="page-connections">
+      <div class="page-head">
+        <h2>连接管理</h2>
+        <button class="primary" id="btnAddConn">+ 新建连接</button>
+      </div>
+      <div id="connList" class="card-grid"></div>
+    </section>
+
+    <!-- SQL workspace -->
+    <section class="page" id="page-sql">
+      <div class="split">
+        <aside class="sidebar card">
+          <div class="sidebar-head">
+            <strong>库 / 表</strong>
+            <button class="mini" id="btnRefreshTree">刷新</button>
+          </div>
+          <div id="schemaTree" class="tree"></div>
+        </aside>
+        <div class="workspace">
+          <div class="card">
+            <div class="editor-head">
+              <strong>SQL 编辑器</strong>
+              <label class="inline"><input type="checkbox" id="chkMulti"> 允许多语句</label>
+              <button class="primary" id="btnRunSQL">执行 (Ctrl+Enter)</button>
+            </div>
+            <textarea id="sqlInput" spellcheck="false" placeholder="SELECT * FROM ..."></textarea>
+          </div>
+          <div class="card result-card">
+            <div class="result-head"><strong>执行结果</strong><span id="sqlMeta" class="muted"></span></div>
+            <div id="sqlResult" class="table-wrap empty">选择连接并执行 SQL</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Data browser -->
+    <section class="page" id="page-browser">
+      <div class="toolbar card">
+        <label>Schema <select id="brSchema"></select></label>
+        <label>表 <select id="brTable"></select></label>
+        <button class="primary" id="btnLoadRows">加载数据</button>
+        <button id="btnLoadSchema">查看结构</button>
+        <span class="spacer"></span>
+        <button class="mini" id="btnPrevPage">上一页</button>
+        <span id="brPage" class="muted">offset 0</span>
+        <button class="mini" id="btnNextPage">下一页</button>
+      </div>
+      <div class="card">
+        <div class="result-head"><strong id="brTitle">数据浏览</strong><span id="brMeta" class="muted"></span></div>
+        <div id="brResult" class="table-wrap empty">选择表后加载</div>
+      </div>
+    </section>
+
+    <!-- Redis browser -->
+    <section class="page" id="page-redis">
+      <div class="toolbar card">
+        <label>MATCH <input id="rdMatch" value="*" placeholder="*"></label>
+        <label>COUNT <input id="rdCount" type="number" value="100" min="1" max="1000"></label>
+        <button class="primary" id="btnScan">SCAN</button>
+        <button id="btnNextCursor">下一页</button>
+        <span id="rdCursor" class="muted">cursor 0</span>
+        <span class="spacer"></span>
+        <button id="btnRedisInfo">INFO</button>
+        <button class="danger" id="btnFlushDB">FLUSHDB</button>
+      </div>
+      <div class="split">
+        <div class="card rd-keys">
+          <div class="sidebar-head"><strong>Keys</strong><span id="rdKeyCount" class="muted"></span></div>
+          <div id="rdKeyList" class="key-list"></div>
+        </div>
+        <div class="workspace">
+          <div class="card">
+            <div class="result-head"><strong>键值详情</strong><span id="rdValMeta" class="muted"></span></div>
+            <div id="rdValue" class="value-box empty">点击左侧 Key 查看</div>
+          </div>
+          <div class="card" id="rdInfoCard" style="display:none">
+            <div class="result-head"><strong>Redis INFO</strong></div>
+            <pre id="rdInfo" class="info-box"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Connection modal -->
+  <div class="modal-bg" id="connModal" style="display:none">
+    <div class="modal card">
+      <h3 id="connModalTitle">新建连接</h3>
+      <form id="connForm">
+        <input type="hidden" id="fID">
+        <div class="form-grid">
+          <label>名称 <input id="fName" required placeholder="local sqlite"></label>
+          <label>类型
+            <select id="fType">
+              <option value="sqlite">SQLite</option>
+              <option value="mysql">MySQL / MariaDB</option>
+              <option value="postgres">PostgreSQL</option>
+              <option value="redis">Redis</option>
+            </select>
+          </label>
+          <label class="sql-only">主机 <input id="fHost" placeholder="127.0.0.1"></label>
+          <label class="sql-only">端口 <input id="fPort" type="number" placeholder="自动"></label>
+          <label class="sql-only">用户 <input id="fUser"></label>
+          <label class="cred-only">密码 <input id="fPassword" type="password" autocomplete="new-password" placeholder="留空表示不修改"></label>
+          <label class="sql-only">数据库 <input id="fDatabase"></label>
+          <label class="sqlite-only">SQLite 文件路径 <input id="fFilePath" placeholder="C:\data\test.db"></label>
+          <label class="sql-only">SSL Mode <input id="fSSLMode" placeholder="disable / require"></label>
+          <label class="redis-only">Redis DB <input id="fRedisDB" type="number" value="0"></label>
+          <label class="redis-only inline"><input id="fTLS" type="checkbox"> TLS</label>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="btnCancelConn">取消</button>
+          <button type="submit" class="primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm modal -->
+  <div class="modal-bg" id="confirmModal" style="display:none">
+    <div class="modal card">
+      <h3 id="confirmTitle">确认操作</h3>
+      <p id="confirmText"></p>
+      <div class="modal-actions">
+        <button id="btnConfirmNo">取消</button>
+        <button class="danger" id="btnConfirmYes">确认执行</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" style="display:none"></div>
+  <script>window.DBM_BASE = "__DBM_BASE__";</script>
+  <script src="static/app.js"></script>
+</body>
+</html>

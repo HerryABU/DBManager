@@ -1,0 +1,182 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package web
+
+import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/HerryABU/DBManager/internal/config"
+	"github.com/HerryABU/DBManager/internal/core/connmgr"
+	"github.com/HerryABU/DBManager/internal/crypto"
+)
+
+func newTestServer(t *testing.T, basePath string) (*httptest.Server, *config.Config) {
+	t.Helper()
+	cfg := &config.Config{
+		Addr: "127.0.0.1:0", BasePath: basePath,
+		DataDir: t.TempDir(), LogLevel: "error", AllowMultiStatement: true,
+	}
+	if err := cfg.Normalize(); err != nil {
+		t.Fatal(err)
+	}
+	protector, err := crypto.Init("test-master-key", cfg.KeyPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	mgr, err := connmgr.New(cfg, protector)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv, err := New(cfg, mgr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts := httptest.NewServer(srv.Handler())
+	t.Cleanup(ts.Close)
+	return ts, cfg
+}
+
+func doJSON(t *testing.T, client *http.Client, method, url string, body any) (int, []byte) {
+	t.Helper()
+	var r io.Reader
+	if body != nil {
+		b, err := json.Marshal(body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r = bytes.NewReader(b)
+	}
+	req, err := http.NewRequest(method, url, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	res, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	b, err := io.ReadAll(res.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res.StatusCode, b
+}
+
+func TestAPIFlow(t *testing.T) {
+	ts, cfg := newTestServer(t, "/")
+	client := ts.Client()
+	base := ts.URL
+
+	status, body := doJSON(t, client, "GET", base+"/api/health", nil)
+	if status != 200 || !strings.Contains(string(body), `"ok"`) {
+		t.Fatalf("health: %d %s", status, body)
+	}
+	res, err := client.Get(base + "/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, _ := io.ReadAll(res.Body)
+	_ = res.Body.Close()
+	if res.StatusCode != 200 || !strings.Contains(string(page), "DBManager") {
+		t.Fatalf("index: %d", res.StatusCode)
+	}
+	for _, asset := range []string{"/static/app.js", "/static/style.css"} {
+		res, err := client.Get(base + asset)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = res.Body.Close()
+		if res.StatusCode != 200 {
+			t.Fatalf("GET %s = %d", asset, res.StatusCode)
+		}
+	}
+
+	dbPath := filepath.Join(cfg.DataDir, "demo.db")
+	conn := map[string]any{
+		"name": "demo", "type": "sqlite", "file_path": dbPath, "password": "top-secret-password",
+	}
+	status, body = doJSON(t, client, "POST", base+"/api/connections", conn)
+	if status != 201 {
+		t.Fatalf("create: %d %s", status, body)
+	}
+	var created struct{ ID string `json:"id"` }
+	_ = json.Unmarshal(body, &created)
+	if created.ID == "" || strings.Contains(string(body), "top-secret-password") {
+		t.Fatalf("connection response leaked secret or missing ID: %s", body)
+	}
+	raw, err := os.ReadFile(cfg.ConnectionsPath())
+	if err != nil || strings.Contains(string(raw), "top-secret-password") {
+		t.Fatalf("credentials stored in plaintext: %v", err)
+	}
+
+	id := created.ID
+	status, body = doJSON(t, client, "POST", base+"/api/connections/"+id+"/query",
+		map[string]any{"sql": "CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT); INSERT INTO t (name) VALUES ('alice');", "multi": true})
+	if status != 200 {
+		t.Fatalf("ddl/dml: %d %s", status, body)
+	}
+	status, body = doJSON(t, client, "POST", base+"/api/connections/"+id+"/query",
+		map[string]any{"sql": "SELECT * FROM t"})
+	if status != 200 || !strings.Contains(string(body), "alice") {
+		t.Fatalf("select: %d %s", status, body)
+	}
+	status, body = doJSON(t, client, "POST", base+"/api/connections/"+id+"/query",
+		map[string]any{"sql": "DROP TABLE t"})
+	if status != http.StatusConflict || !strings.Contains(string(body), "confirmation_required") {
+		t.Fatalf("expected confirmation required: %d %s", status, body)
+	}
+	for _, p := range []string{
+		"/api/connections/" + id + "/schemas",
+		"/api/connections/" + id + "/schemas/main/tables",
+		"/api/connections/" + id + "/tables/t/columns",
+		"/api/connections/" + id + "/tables/t/rows?limit=10",
+	} {
+		status, body = doJSON(t, client, "GET", base+p, nil)
+		if status != 200 {
+			t.Fatalf("GET %s: %d %s", p, status, body)
+		}
+	}
+	status, body = doJSON(t, client, "POST", base+"/api/connections/"+id+"/query",
+		map[string]any{"sql": "DROP TABLE t", "force": true})
+	if status != 200 {
+		t.Fatalf("forced drop: %d %s", status, body)
+	}
+	status, _ = doJSON(t, client, "DELETE", base+"/api/connections/"+id, nil)
+	if status != 200 {
+		t.Fatalf("delete: %d", status)
+	}
+}
+
+func TestBasePath(t *testing.T) {
+	ts, _ := newTestServer(t, "/dbm")
+	client := ts.Client()
+	for _, path := range []string{"/dbm/api/health", "/dbm/"} {
+		res, err := client.Get(ts.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = res.Body.Close()
+		if res.StatusCode != 200 {
+			t.Fatalf("GET %s = %d", path, res.StatusCode)
+		}
+	}
+	res, err := client.Get(ts.URL + "/api/health")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = res.Body.Close()
+	if res.StatusCode != 404 {
+		t.Fatalf("outside base path should be 404, got %d", res.StatusCode)
+	}
+}
