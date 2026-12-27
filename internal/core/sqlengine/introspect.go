@@ -155,7 +155,8 @@ func sqliteIndexes(ctx context.Context, db *sql.DB, table string) ([]model.Index
 	defer rows.Close()
 	var out []model.IndexInfo
 	for rows.Next() {
-		var seq, unique, origin, partial int
+		var seq, unique, partial int
+		var origin any
 		var name string
 		if err := rows.Scan(&seq, &name, &unique, &origin, &partial); err != nil {
 			return nil, err

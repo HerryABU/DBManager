@@ -262,3 +262,58 @@ func TestRowEditAPI(t *testing.T) {
 		t.Fatalf("delete row: %d %s", status, body)
 	}
 }
+
+func TestDDLAPI(t *testing.T) {
+	ts, cfg := newTestServer(t, "/")
+	client := ts.Client()
+	status, body := doJSON(t, client, "POST", ts.URL+"/api/connections", map[string]any{
+		"name": "ddl", "type": "sqlite", "file_path": filepath.Join(cfg.DataDir, "ddl.db"),
+	})
+	if status != 201 {
+		t.Fatalf("create conn: %d %s", status, body)
+	}
+	var conn struct {
+		ID string `json:"id"`
+	}
+	_ = json.Unmarshal(body, &conn)
+	base := ts.URL + "/api/connections/" + conn.ID + "/schemas/main/tables"
+
+	status, body = doJSON(t, client, "POST", base, map[string]any{
+		"name": "users",
+		"columns": []map[string]any{
+			{"name": "id", "type": "INTEGER", "pk": true},
+			{"name": "name", "type": "TEXT", "nullable": false},
+		},
+	})
+	if status != 200 {
+		t.Fatalf("create table: %d %s", status, body)
+	}
+	status, body = doJSON(t, client, "POST", base+"/users/columns", map[string]any{"name": "email", "type": "TEXT", "nullable": true})
+	if status != 200 {
+		t.Fatalf("add column: %d %s", status, body)
+	}
+	status, body = doJSON(t, client, "POST", base+"/users/indexes", map[string]any{"name": "idx_email", "columns": []string{"email"}, "unique": true})
+	if status != 200 {
+		t.Fatalf("create index: %d %s", status, body)
+	}
+	status, body = doJSON(t, client, "GET", base+"/users/columns", nil)
+	if status != 200 || !strings.Contains(string(body), "idx_email") || !strings.Contains(string(body), "email") {
+		t.Fatalf("inspect: %d %s", status, body)
+	}
+	status, body = doJSON(t, client, "DELETE", base+"/users/columns/email", nil)
+	if status != http.StatusConflict || !strings.Contains(string(body), "confirmation_required") {
+		t.Fatalf("expected confirmation: %d %s", status, body)
+	}
+	status, body = doJSON(t, client, "DELETE", base+"/users/indexes/idx_email?force=true", nil)
+	if status != 200 {
+		t.Fatalf("drop index: %d %s", status, body)
+	}
+	status, body = doJSON(t, client, "DELETE", base+"/users/columns/email?force=true", nil)
+	if status != 200 {
+		t.Fatalf("drop column: %d %s", status, body)
+	}
+	status, body = doJSON(t, client, "DELETE", base+"/users?force=true", nil)
+	if status != 200 {
+		t.Fatalf("drop table: %d %s", status, body)
+	}
+}

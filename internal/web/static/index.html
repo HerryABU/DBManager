@@ -69,6 +69,10 @@
         <button class="primary" id="btnLoadRows">加载数据</button>
         <button id="btnLoadSchema">查看结构</button>
         <button class="primary" id="btnAddRow">+ 新增行</button>
+        <button id="btnCreateTable">+ 新建表</button>
+        <button id="btnAddColumn">+ 添加列</button>
+        <button id="btnCreateIndex">+ 建索引</button>
+        <button class="danger" id="btnDropTable">删除表</button>
         <span class="spacer"></span>
         <button class="mini" id="btnPrevPage">上一页</button>
         <span id="brPage" class="muted">offset 0</span>
@@ -160,6 +164,18 @@
     </div>
   </div>
 
+  <!-- DDL editor modal -->
+  <div class="modal-bg" id="ddlModal" style="display:none">
+    <div class="modal card">
+      <h3 id="ddlTitle">结构编辑</h3>
+      <div id="ddlFields"></div>
+      <div class="modal-actions">
+        <button id="btnCancelDDL">取消</button>
+        <button class="primary" id="btnSaveDDL">执行</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Row editor modal -->
   <div class="modal-bg" id="rowModal" style="display:none">
     <div class="modal card">
@@ -193,6 +209,7 @@
   <script src="static/js/redis.js"></script>
   <script src="static/js/scan.js"></script>
   <script src="static/js/rows-edit.js"></script>
+  <script src="static/js/ddl-edit.js"></script>
   <script src="static/js/app.js"></script>
 </body>
 </html>
