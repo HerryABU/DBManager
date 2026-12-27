@@ -12,7 +12,7 @@ import (
 )
 
 func (h Handler) schemas(w http.ResponseWriter, r *http.Request) {
-	db, c, ok := h.open(w, r)
+	db, c, ok := common.OpenSQL(w, r, h.Mgr, r.PathValue("id"))
 	if !ok {
 		return
 	}
@@ -29,7 +29,7 @@ func (h Handler) schemas(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h Handler) tables(w http.ResponseWriter, r *http.Request) {
-	db, c, ok := h.open(w, r)
+	db, c, ok := common.OpenSQL(w, r, h.Mgr, r.PathValue("id"))
 	if !ok {
 		return
 	}
@@ -50,7 +50,7 @@ func (h Handler) tables(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h Handler) columns(w http.ResponseWriter, r *http.Request) {
-	db, c, ok := h.open(w, r)
+	db, c, ok := common.OpenSQL(w, r, h.Mgr, r.PathValue("id"))
 	if !ok {
 		return
 	}
@@ -77,7 +77,7 @@ func (h Handler) columns(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h Handler) rows(w http.ResponseWriter, r *http.Request) {
-	db, c, ok := h.open(w, r)
+	db, c, ok := common.OpenSQL(w, r, h.Mgr, r.PathValue("id"))
 	if !ok {
 		return
 	}

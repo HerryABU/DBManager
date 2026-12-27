@@ -34,7 +34,7 @@ func (h Handler) query(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	db, _, ok := h.open(w, r)
+	db, _, ok := common.OpenSQL(w, r, h.Mgr, r.PathValue("id"))
 	if !ok {
 		return
 	}

@@ -20,6 +20,7 @@ import (
 	redishandler "github.com/HerryABU/DBManager/internal/web/handlers/redis"
 	"github.com/HerryABU/DBManager/internal/web/handlers/scan"
 	sqlhandler "github.com/HerryABU/DBManager/internal/web/handlers/sql"
+	"github.com/HerryABU/DBManager/internal/web/handlers/sqlrows"
 )
 
 //go:embed static/*
@@ -43,6 +44,7 @@ func New(cfg *config.Config, mgr *connmgr.Manager) (*Server, error) {
 	})
 	connections.Handler{Deps: deps}.Register(mux)
 	sqlhandler.Handler{Deps: deps}.Register(mux)
+	sqlrows.Handler{Deps: deps}.Register(mux)
 	redishandler.Handler{Deps: deps}.Register(mux)
 	scan.Handler{Deps: deps}.Register(mux)
 	s.registerStatic(mux)

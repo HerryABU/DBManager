@@ -295,3 +295,8 @@ func identQuoter(typ string) string {
 	}
 	return `"`
 }
+
+// QuoteIdent safely quotes an identifier for the given SQL dialect.
+func QuoteIdent(typ, ident string) string {
+	return quoteIdent(ident, identQuoter(typ))
+}

@@ -417,7 +417,8 @@ func Rows(ctx context.Context, db *sql.DB, c model.Connection, schema, table str
 	return execOne(ctx, db, "SELECT * FROM "+q, args...)
 }
 
-func quoteTable(c model.Connection, schema, table string) string {
+// QuoteTable returns a dialect-safe schema-qualified table reference.
+func QuoteTable(c model.Connection, schema, table string) string {
 	q := identQuoter(c.Type)
 	if c.Type == model.TypeSQLite {
 		return quoteIdent(table, q)
@@ -426,4 +427,8 @@ func quoteTable(c model.Connection, schema, table string) string {
 		schema = defaultSchema(c)
 	}
 	return quoteIdent(schema, q) + "." + quoteIdent(table, q)
+}
+
+func quoteTable(c model.Connection, schema, table string) string {
+	return QuoteTable(c, schema, table)
 }

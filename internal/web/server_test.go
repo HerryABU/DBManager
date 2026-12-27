@@ -223,3 +223,42 @@ func TestScanAPI(t *testing.T) {
 		t.Fatalf("rescan should mark connected: %d %s", status, body)
 	}
 }
+
+func TestRowEditAPI(t *testing.T) {
+	ts, cfg := newTestServer(t, "/")
+	client := ts.Client()
+	dbPath := filepath.Join(cfg.DataDir, "rows.db")
+	status, body := doJSON(t, client, "POST", ts.URL+"/api/connections",
+		map[string]any{"name": "rows", "type": "sqlite", "file_path": dbPath})
+	if status != 201 {
+		t.Fatalf("create conn: %d %s", status, body)
+	}
+	var conn struct {
+		ID string `json:"id"`
+	}
+	_ = json.Unmarshal(body, &conn)
+	base := ts.URL + "/api/connections/" + conn.ID + "/schemas/main/tables/users"
+
+	status, body = doJSON(t, client, "POST", ts.URL+"/api/connections/"+conn.ID+"/query",
+		map[string]any{"sql": "CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT)"})
+	if status != 200 {
+		t.Fatalf("create table: %d %s", status, body)
+	}
+	status, body = doJSON(t, client, "POST", base+"/rows", map[string]any{"values": map[string]any{"name": "alice"}})
+	if status != 200 || !strings.Contains(string(body), `"affected":1`) {
+		t.Fatalf("insert row: %d %s", status, body)
+	}
+	status, body = doJSON(t, client, "PUT", base+"/rows",
+		map[string]any{"pk": map[string]any{"id": 1}, "values": map[string]any{"name": "bob"}})
+	if status != 200 {
+		t.Fatalf("update row: %d %s", status, body)
+	}
+	status, body = doJSON(t, client, "GET", base+"/rows", nil)
+	if status != 200 || !strings.Contains(string(body), "bob") {
+		t.Fatalf("read rows: %d %s", status, body)
+	}
+	status, body = doJSON(t, client, "DELETE", base+"/rows?pk="+url.QueryEscape(`{"id":1}`), nil)
+	if status != 200 || !strings.Contains(string(body), `"affected":1`) {
+		t.Fatalf("delete row: %d %s", status, body)
+	}
+}

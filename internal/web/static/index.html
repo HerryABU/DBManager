@@ -68,6 +68,7 @@
         <label>表 <select id="brTable"></select></label>
         <button class="primary" id="btnLoadRows">加载数据</button>
         <button id="btnLoadSchema">查看结构</button>
+        <button class="primary" id="btnAddRow">+ 新增行</button>
         <span class="spacer"></span>
         <button class="mini" id="btnPrevPage">上一页</button>
         <span id="brPage" class="muted">offset 0</span>
@@ -159,6 +160,18 @@
     </div>
   </div>
 
+  <!-- Row editor modal -->
+  <div class="modal-bg" id="rowModal" style="display:none">
+    <div class="modal card">
+      <h3 id="rowModalTitle">编辑行</h3>
+      <div id="rowFields" class="form-grid"></div>
+      <div class="modal-actions">
+        <button id="btnCancelRow">取消</button>
+        <button class="primary" id="btnSaveRow">保存</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Confirm modal -->
   <div class="modal-bg" id="confirmModal" style="display:none">
     <div class="modal card">
@@ -179,6 +192,7 @@
   <script src="static/js/browser.js"></script>
   <script src="static/js/redis.js"></script>
   <script src="static/js/scan.js"></script>
+  <script src="static/js/rows-edit.js"></script>
   <script src="static/js/app.js"></script>
 </body>
 </html>
