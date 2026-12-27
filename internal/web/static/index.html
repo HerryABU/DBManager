@@ -90,6 +90,7 @@
         <label>MATCH <input id="rdMatch" value="*" placeholder="*"></label>
         <label>COUNT <input id="rdCount" type="number" value="100" min="1" max="1000"></label>
         <button class="primary" id="btnScan">SCAN</button>
+        <button id="btnNewKey">+ 新建 Key</button>
         <button id="btnNextCursor">下一页</button>
         <span id="rdCursor" class="muted">cursor 0</span>
         <span class="spacer"></span>
@@ -164,6 +165,22 @@
     </div>
   </div>
 
+  <!-- Redis key modal -->
+  <div class="modal-bg" id="keyModal" style="display:none">
+    <div class="modal card">
+      <h3>新建 String Key</h3>
+      <div class="form-grid">
+        <label>Key <input id="nkKey" placeholder="例如 cache:user:1"></label>
+        <label>TTL（秒，0=永不过期） <input id="nkTTL" type="number" value="0"></label>
+      </div>
+      <label style="display:block;margin-top:10px">值 <textarea id="nkValue" style="width:100%;height:120px"></textarea></label>
+      <div class="modal-actions">
+        <button id="btnCancelKey">取消</button>
+        <button class="primary" id="btnSaveKey">保存</button>
+      </div>
+    </div>
+  </div>
+
   <!-- DDL editor modal -->
   <div class="modal-bg" id="ddlModal" style="display:none">
     <div class="modal card">
@@ -210,6 +227,7 @@
   <script src="static/js/scan.js"></script>
   <script src="static/js/rows-edit.js"></script>
   <script src="static/js/ddl-edit.js"></script>
+  <script src="static/js/redis-edit.js"></script>
   <script src="static/js/app.js"></script>
 </body>
 </html>
