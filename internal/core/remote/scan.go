@@ -181,7 +181,7 @@ func parseSoftware(out string) []Software {
 				s.Running = strings.EqualFold(strings.TrimSpace(parts[1]), "active")
 			}
 			if len(parts) > 2 {
-				s.ExecStart = strings.TrimSpace(parts[2])
+				s.ExecStart = cleanExecStart(strings.TrimSpace(parts[2]))
 			}
 		}
 	}
@@ -208,6 +208,17 @@ func mergeMySQLMariaDB(list []Software) []Software {
 		list[maria].Running = true
 	}
 	return append(list[:mysql], list[mysql+1:]...)
+}
+
+func cleanExecStart(s string) string {
+	if i := strings.Index(s, "path="); i >= 0 {
+		rest := s[i+5:]
+		if j := strings.IndexAny(rest, " ;"); j >= 0 {
+			return strings.TrimSpace(rest[:j])
+		}
+		return strings.TrimSpace(rest)
+	}
+	return s
 }
 
 func serviceName(unit string) string {

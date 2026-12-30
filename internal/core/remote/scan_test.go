@@ -19,6 +19,9 @@ SVC:postgresql@16-main.service|active|/usr/lib/postgresql/16/bin/postgres`)
 	if len(sw) != 4 {
 		t.Fatalf("software count: %+v", sw)
 	}
+	if got := cleanExecStart("{ path=/usr/sbin/mariadbd ; argv[]=/usr/sbin/mariadbd }"); got != "/usr/sbin/mariadbd" {
+		t.Fatalf("cleanExecStart: %q", got)
+	}
 	merged := parseSoftware("BIN:mysql=/usr/bin/mysql\nSVC:mariadb.service|active|/usr/sbin/mariadbd")
 	if len(merged) != 1 || merged[0].Name != "mariadb" || merged[0].Binary != "/usr/bin/mysql" || !merged[0].Running {
 		t.Fatalf("mariadb/mysql merge failed: %+v", merged)
