@@ -27,6 +27,7 @@
       D.initRedis();
       if (D.initScan) D.initScan();
       if (D.initRemote) D.initRemote();
+      if (D.initDiscover) D.initDiscover();
       if (D.initRowsEdit) D.initRowsEdit();
       if (D.initDDLEdit) D.initDDLEdit();
       if (D.initRedisEdit) D.initRedisEdit();

@@ -54,6 +54,11 @@ func (m *Manager) List() ([]model.Connection, error) {
 	return out, nil
 }
 
+// Credentials returns stored connections including secrets for internal inspection only.
+func (m *Manager) Credentials() ([]model.Connection, error) {
+	return m.store.List()
+}
+
 // Get returns a connection with credentials for internal engine use.
 func (m *Manager) Get(id string) (model.Connection, error) {
 	c, ok, err := m.store.Get(id)

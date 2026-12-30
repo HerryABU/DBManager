@@ -17,6 +17,7 @@
       <button data-tab="redis">Redis 浏览器</button>
       <button data-tab="scan">目录扫描</button>
       <button data-tab="remote">远程服务器</button>
+      <button data-tab="discover">自动探测</button>
     </nav>
     <div class="topbar-right">
       <label for="connSelect">当前连接</label>
@@ -162,6 +163,28 @@
         </div>
       </div>
     </section>
+    <!-- Automatic database discovery -->
+    <section class="page" id="page-discover">
+      <div class="toolbar card">
+        <button class="primary" id="btnDiscover">自动探测电脑数据库</button>
+        <label class="inline"><input type="checkbox" id="dkInspect" checked> 同时自动执行内容查找</label>
+        <span id="dkMeta" class="muted"></span>
+      </div>
+      <div class="card">
+        <div class="result-head"><strong>已安装的数据库软件</strong><span id="dkSwMeta" class="muted"></span></div>
+        <div id="dkSoftware" class="tree"></div>
+      </div>
+      <div class="split">
+        <div class="card rd-keys">
+          <div class="sidebar-head"><strong>数据目录 / 数据库</strong><span class="muted">点击自动查找内容</span></div>
+          <div id="dkDatabases" class="key-list"></div>
+        </div>
+        <div class="card">
+          <div class="result-head"><strong>数据库内容（自动查找）</strong><span id="dkContentMeta" class="muted"></span></div>
+          <div id="dkContent" class="table-wrap empty">点击「自动探测电脑数据库」</div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- Connection modal -->
@@ -274,6 +297,7 @@
   <script src="static/js/features/redis.js"></script>
   <script src="static/js/features/scan.js"></script>
   <script src="static/js/features/remote.js"></script>
+  <script src="static/js/features/discover.js"></script>
   <script src="static/js/editors/rows-edit.js"></script>
   <script src="static/js/editors/ddl-edit.js"></script>
   <script src="static/js/editors/redis-edit.js"></script>
