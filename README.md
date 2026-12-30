@@ -35,6 +35,20 @@ WebUI 的「目录扫描」页可递归发现 `.db/.sqlite/.sqlite3/.db3/.s3db/.
 - **表结构**：支持新建/删除表、增删列、增删索引，破坏性 DDL 需二次确认；类型白名单与标识符转义防注入。
 - **Redis**：支持新建 String Key、按类型编辑 String/Hash/List/Set/ZSet 值、设置/清除 TTL、删除 Key、FlushDB（二次确认）。
 
+## 自动探测与内容查找
+
+本机（Windows / Linux / macOS）与远程 SSH 主机均可自动探测：
+
+- 已安装的数据库软件（可执行文件、版本、服务状态、配置文件、数据目录）
+- 数据库软件数据目录中的数据库（MySQL/MariaDB `datadir`、PostgreSQL `pg_lsclusters`、Redis `dir/dbfilename`）以及常见目录下的 SQLite 文件
+- 列出数据库内容时**自动执行查找**：连接数据库并列出表、列及前 20 行预览；需要账号密码的服务会标记「需凭据」，可在连接管理中补充后重新查找
+
+入口：WebUI「自动探测」页（默认勾选同时自动查找内容）、TUI 连接页按 `g`、CLI `dbmanager cli discover --inspect`。远程主机在「远程服务器」页扫描后，点击数据目录中的数据库会自动建隧道或 SFTP 拉取并查找内容。
+
+```bash
+./dbmanager cli discover --inspect --json
+```
+
 ## 远程服务器管理
 
 添加 `ssh` 类型连接后，WebUI「远程服务器」页、TUI（连接页按 `r`）与 CLI 均可自动扫描远程主机：
