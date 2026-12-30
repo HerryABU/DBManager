@@ -3,6 +3,7 @@
 package remote
 
 import (
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -30,7 +31,7 @@ func parseDataDirs(out string) []string {
 	return dirs
 }
 
-func parseRemoteDatabases(out string, services []Service, host string) []discover.Database {
+func parseRemoteDatabases(out string, services []Service, files []DBFile, host string) []discover.Database {
 	var dbs []discover.Database
 	for _, line := range strings.Split(out, "\n") {
 		line = strings.TrimSpace(line)
@@ -45,6 +46,12 @@ func parseRemoteDatabases(out string, services []Service, host string) []discove
 		dbs = append(dbs, discover.Database{
 			Name: name, Type: typ, Path: path, Host: host,
 			Port: servicePort(services, typ), Source: "datadir",
+		})
+	}
+	// Include discovered SQLite files as databases.
+	for _, f := range files {
+		dbs = append(dbs, discover.Database{
+			Name: filepath.Base(f.Path), Type: "sqlite", Path: f.Path, Size: f.Size, Host: host, Source: "scan",
 		})
 	}
 	// Include listening services as discoverable database endpoints.

@@ -55,8 +55,9 @@ func TestBuildScanCommandsSafety(t *testing.T) {
 		t.Fatalf("expected 6 commands, got %d", len(cmds))
 	}
 	parsed := parseRemoteDatabases("DATADIR:/var/lib/mysql\nDB:mysql|nvs_mysql_test|/var/lib/mysql/nvs_mysql_test\nDATADIR:/var/lib/postgresql/16/main\nDB:postgres|16384|/var/lib/postgresql/16/main/base/16384\n",
-		[]Service{{Name: "mysql", Port: 3306}, {Name: "postgres", Port: 5432}}, "192.168.1.191")
-	if len(parsed) != 4 {
+		[]Service{{Name: "mysql", Port: 3306}, {Name: "postgres", Port: 5432}},
+		[]DBFile{{Path: "/home/admin/nvs.db", Size: 100}}, "192.168.1.191")
+	if len(parsed) != 5 {
 		t.Fatalf("remote databases: %+v", parsed)
 	}
 	dirs := parseDataDirs("DATADIR:/var/lib/mysql\nDATADIR:/var/lib/postgresql/16/main\n")

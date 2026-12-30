@@ -94,7 +94,7 @@ func Scan(ctx context.Context, c model.Connection, opt Options) (ScanResult, err
 	res.ConfigFiles = parseConfigs(outs[3])
 	res.Files = parseFiles(outs[4], opt.MaxFiles)
 	res.DataDirs = parseDataDirs(outs[5])
-	res.Databases = parseRemoteDatabases(outs[5], res.Services, c.Host)
+	res.Databases = parseRemoteDatabases(outs[5], res.Services, res.Files, c.Host)
 	return res, nil
 }
 
