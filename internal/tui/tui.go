@@ -11,6 +11,7 @@ import (
 
 	"github.com/HerryABU/DBManager/internal/config"
 	"github.com/HerryABU/DBManager/internal/core/connmgr"
+	"github.com/HerryABU/DBManager/internal/core/discover"
 	"github.com/HerryABU/DBManager/internal/core/model"
 	"github.com/HerryABU/DBManager/internal/core/remote"
 	"github.com/HerryABU/DBManager/internal/core/scanner"
@@ -79,6 +80,9 @@ type tuiModel struct {
 	remoteRes    *remote.ScanResult
 	remoteItems  []remoteItem
 	remoteCursor int
+
+	discoverMode bool
+	discoverRes  *discover.DiscoveryResult
 
 	confirmText string
 	confirmFn   func() string
@@ -389,6 +393,9 @@ func (m *tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.remoteMode {
 			return m.updateRemote(msg)
 		}
+		if m.discoverMode {
+			return m.updateDiscover(msg)
+		}
 		if k == "q" {
 			return m, tea.Quit
 		}
@@ -495,6 +502,8 @@ func (m *tuiModel) updateConns(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.startScan()
 	case "r":
 		m.startRemote()
+	case "g":
+		m.startDiscover()
 	case "a":
 		m.adding = true
 		m.formIdx = 0
@@ -660,6 +669,8 @@ func (m *tuiModel) View() string {
 	}
 	var body string
 	switch {
+	case m.discoverMode:
+		body = m.discoverView()
 	case m.remoteMode:
 		body = m.remoteView()
 	case m.scanning:
@@ -696,7 +707,7 @@ func (m *tuiModel) connsView() string {
 		return boxStyle.Width(m.width - 4).Render("搜索连接：\n" + m.search.View())
 	}
 	var b strings.Builder
-	b.WriteString(accentStyle.Render("连接列表") + "  " + dimStyle.Render("(a 新增 / s 目录扫描 / r 远程扫描 / t 测试 / d 删除 / Enter 进入)") + "\n")
+	b.WriteString(accentStyle.Render("连接列表") + "  " + dimStyle.Render("(a 新增 / s 目录扫描 / r 远程扫描 / g 自动探测 / t 测试 / d 删除 / Enter 进入)") + "\n")
 	if len(m.filtered) == 0 {
 		b.WriteString(dimStyle.Render("暂无连接，按 a 新建"))
 	}
@@ -840,7 +851,8 @@ func (m *tuiModel) helpView() string {
 			"Enter             执行 / 进入 / 提交\n" +
 			"Esc               返回上一级\n" +
 			"/                 搜索连接\n" +
-			"a / s / r / t / d  新增 / 本地扫描 / 远程扫描 / 测试 / 删除连接\n" +
+			"a / s / r / g      新增 / 本地扫描 / 远程扫描 / 自动探测\n" +
+			"t / d              测试 / 删除连接\n" +
 			"← / →             切换 schema\n" +
 			"PgUp / PgDn       结果集翻页\n" +
 			"n / t / c / d      Redis 下一页 / 设 TTL / 清 TTL / 删除\n" +
