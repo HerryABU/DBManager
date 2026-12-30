@@ -86,4 +86,13 @@ go vet ./...
 gofmt -l .
 ```
 
+远程集成测试位于 `tests/integration/`，凭据仅通过环境变量传入（不写入仓库），未设置 `DBM_TEST_SSH_HOST` 时自动跳过，不影响 CI：
+
+```bash
+MSYS_NO_PATHCONV=1 DBM_TEST_SSH_HOST=<host> DBM_TEST_SSH_USER=<user> DBM_TEST_SSH_PASSWORD=<pwd> \
+  DBM_TEST_TUNNEL_PORT=3306 DBM_TEST_TUNNEL_USER=<db-user> DBM_TEST_TUNNEL_PASSWORD=<db-pwd> \
+  DBM_TEST_REMOTE_FILE=/path/to/app.db \
+  go test -v -count=1 ./tests/integration
+```
+
 `.github/workflows/ci.yml` 在 Linux/Windows/macOS 三平台执行格式检查、vet、测试与原生构建，并用 `go-licenses` 校验依赖许可兼容性；另以 `CGO_ENABLED=0` 交叉编译 linux/windows/darwin × amd64/arm64 共 6 个目标，产出 `dbmanager-<os>-<arch>[.exe]` 与 `.sha256` 校验文件并上传为 Artifacts。
