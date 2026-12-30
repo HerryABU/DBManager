@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package remote
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestParsers(t *testing.T) {
+	host := parseHost("admin\nadmin-PC\nPRETTY_NAME=\"Deepin 25\"\n")
+	if host.User != "admin" || host.Hostname != "admin-PC" || host.OS != "Deepin 25" {
+		t.Fatalf("host: %+v", host)
+	}
+	sw := parseSoftware(`BIN:psql=/usr/bin/psql
+BIN:sqlite3=/usr/bin/sqlite3
+SVC:mariadb.service|active|/usr/sbin/mariadbd
+SVC:postgresql@16-main.service|active|/usr/lib/postgresql/16/bin/postgres`)
+	if len(sw) != 4 {
+		t.Fatalf("software count: %+v", sw)
+	}
+	foundMaria := false
+	for _, s := range sw {
+		if s.Name == "mariadb" && s.Running && strings.Contains(s.ExecStart, "mariadbd") {
+			foundMaria = true
+		}
+	}
+	if !foundMaria {
+		t.Fatalf("mariadb detection failed: %+v", sw)
+	}
+	svcs := parseServices("LISTEN 0 80 127.0.0.1:3306 0.0.0.0:*\nLISTEN 0 200 0.0.0.0:6379 0.0.0.0:*\nLISTEN 0 128 0.0.0.0:22 0.0.0.0:*")
+	if len(svcs) != 2 || !svcs[0].TunnelRequired || svcs[1].TunnelRequired || svcs[1].Name != "redis" {
+		t.Fatalf("services: %+v", svcs)
+	}
+	cfg := parseConfigs("CFG:/etc/mysql/my.cnf\nCFG:/etc/postgresql/16/main/postgresql.conf\n")
+	if len(cfg) != 2 {
+		t.Fatalf("configs: %+v", cfg)
+	}
+	files := parseFiles("1240\t2026-12-20 10:30\t/home/admin/demo.db\n99999\t2026-12-21 11:00\t/opt/app/data.sqlite\n", 10)
+	if len(files) != 2 || files[0].Size != 1240 || files[1].Path != "/opt/app/data.sqlite" {
+		t.Fatalf("files: %+v", files)
+	}
+}
+
+func TestBuildScanCommandsSafety(t *testing.T) {
+	cmds := buildScanCommands(Options{Roots: []string{"/home", "/tmp; rm -rf /"}, MaxDepth: 2, MaxFiles: 10})
+	if len(cmds) != 5 {
+		t.Fatalf("expected 5 commands, got %d", len(cmds))
+	}
+	if strings.Contains(cmds[4], "rm -rf") {
+		t.Fatalf("unsafe root leaked into find command: %s", cmds[4])
+	}
+}

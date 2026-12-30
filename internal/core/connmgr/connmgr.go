@@ -10,6 +10,7 @@ import (
 	"github.com/HerryABU/DBManager/internal/config"
 	"github.com/HerryABU/DBManager/internal/core/model"
 	"github.com/HerryABU/DBManager/internal/core/redissrv"
+	"github.com/HerryABU/DBManager/internal/core/remote"
 	"github.com/HerryABU/DBManager/internal/core/sqlengine"
 	"github.com/HerryABU/DBManager/internal/crypto"
 	"github.com/HerryABU/DBManager/internal/store"
@@ -20,9 +21,10 @@ var ErrNotFound = errors.New("connection not found")
 
 // Manager provides connection CRUD and health checks to all three frontends.
 type Manager struct {
-	store  *store.Store
-	engine sqlengine.Engine
-	redis  *redissrv.Service
+	store   *store.Store
+	engine  sqlengine.Engine
+	redis   *redissrv.Service
+	Tunnels *remote.TunnelManager
 }
 
 // New opens the encrypted connection store.
@@ -32,9 +34,10 @@ func New(cfg *config.Config, protector *crypto.Protector) (*Manager, error) {
 		return nil, err
 	}
 	return &Manager{
-		store:  st,
-		engine: sqlengine.Engine{AllowMultiStatement: cfg.AllowMultiStatement},
-		redis:  redissrv.New(cfg.DisableDangerousRedis),
+		store:   st,
+		engine:  sqlengine.Engine{AllowMultiStatement: cfg.AllowMultiStatement},
+		redis:   redissrv.New(cfg.DisableDangerousRedis),
+		Tunnels: remote.NewTunnelManager(),
 	}, nil
 }
 
@@ -123,6 +126,9 @@ func (m *Manager) Test(ctx context.Context, id string) error {
 	switch c.Type {
 	case model.TypeRedis:
 		return redissrv.Ping(ctx, c)
+	case model.TypeSSH:
+		_, err := remote.Ping(ctx, c)
+		return err
 	case model.TypeMySQL, model.TypePostgres, model.TypeSQLite:
 		db, err := sqlengine.Open(ctx, c)
 		if err != nil {

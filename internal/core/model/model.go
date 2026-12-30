@@ -8,6 +8,7 @@ const (
 	TypePostgres = "postgres"
 	TypeSQLite   = "sqlite"
 	TypeRedis    = "redis"
+	TypeSSH      = "ssh"
 )
 
 // Connection describes a database connection. Password is never serialized.
@@ -49,6 +50,16 @@ func (c *Connection) Validate() error {
 		}
 		if c.Port == 0 {
 			c.Port = 6379
+		}
+	case TypeSSH:
+		if c.Host == "" {
+			return errField("host")
+		}
+		if c.Port == 0 {
+			c.Port = 22
+		}
+		if c.User == "" {
+			return errField("user")
 		}
 	default:
 		return errField("type")
