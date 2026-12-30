@@ -14,6 +14,18 @@ import (
 // Handler serves connection CRUD and health checks.
 type Handler struct{ common.Deps }
 
+// connectionInput accepts a password on write without ever returning it in responses.
+type connectionInput struct {
+	model.Connection
+	Password string `json:"password,omitempty"`
+}
+
+func (in connectionInput) connection() model.Connection {
+	c := in.Connection
+	c.Password = in.Password
+	return c
+}
+
 // Register mounts connection routes on mux.
 func (h Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/connections", h.list)
@@ -33,12 +45,12 @@ func (h Handler) list(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h Handler) create(w http.ResponseWriter, r *http.Request) {
-	var c model.Connection
-	if err := common.DecodeJSON(r, &c); err != nil {
+	var in connectionInput
+	if err := common.DecodeJSON(r, &in); err != nil {
 		common.BadRequest(w, err)
 		return
 	}
-	created, err := h.Mgr.Add(c)
+	created, err := h.Mgr.Add(in.connection())
 	if err != nil {
 		common.BadRequest(w, err)
 		return
@@ -47,12 +59,12 @@ func (h Handler) create(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h Handler) update(w http.ResponseWriter, r *http.Request) {
-	var c model.Connection
-	if err := common.DecodeJSON(r, &c); err != nil {
+	var in connectionInput
+	if err := common.DecodeJSON(r, &in); err != nil {
 		common.BadRequest(w, err)
 		return
 	}
-	updated, err := h.Mgr.Update(r.PathValue("id"), c)
+	updated, err := h.Mgr.Update(r.PathValue("id"), in.connection())
 	if err != nil {
 		if errors.Is(err, connmgr.ErrNotFound) {
 			common.NotFound(w, err.Error())
