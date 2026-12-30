@@ -61,7 +61,68 @@
         ${s.exec_start ? `<div class="muted">路径: ${esc(s.exec_start)}</div>` : ""}
       </div>`;
     }
+    const dirs = res.data_dirs || [];
+    if (dirs.length) {
+      html += '<div style="font-weight:600;margin:12px 0 6px">数据目录</div>' +
+        dirs.map(d => `<div class="muted" style="font-family:Consolas,monospace">${esc(d)}</div>`).join("");
+    }
+    const databases = res.databases || [];
+    html += '<div style="font-weight:600;margin:12px 0 6px">数据库（点击自动查找内容）</div>';
+    html += databases.length ? databases.map((db, i) =>
+      `<button class="key-item" data-lookup="${i}">
+        <span class="k">${esc(db.name)} <span class="tag ${esc(db.type)}">${esc(db.type)}</span></span>
+        <span class="m">${esc(db.path || ((db.host || "") + ":" + (db.port || "")))} · ${esc(db.source || "")}</span>
+      </button>`).join("") : '<div class="muted">未发现数据库</div>';
     $("rmSoftware").innerHTML = html;
+  }
+
+  async function lookupDatabase(i) {
+    if (!last) return;
+    const db = last.res.databases && last.res.databases[i];
+    if (!db) return;
+    try {
+      let connId = "";
+      if (db.type === "sqlite" && db.path) {
+        const r = await request(`/remote/${encodeURIComponent(last.id)}/fetch`, {
+          method: "POST", body: { remote_path: db.path }
+        });
+        connId = r.connection.id;
+      } else if (db.port) {
+        const r = await request(`/remote/${encodeURIComponent(last.id)}/tunnel`, {
+          method: "POST", body: { target_port: db.port }
+        });
+        connId = r.connection && r.connection.id;
+      }
+      if (!connId) { toast("该数据库缺少可连接路径或端口", "error"); return; }
+      await D.loadConnections();
+      await autoLookupConnection(connId, db.name);
+    } catch (e) {
+      fail(e);
+      $("rmContent").className = "table-wrap empty";
+      $("rmContent").textContent = "自动查找失败：" + (e.message || "") + "（可在连接管理中补充该数据库的用户名/密码）";
+    }
+  }
+
+  async function autoLookupConnection(connId, label) {
+    const base = `/connections/${encodeURIComponent(connId)}`;
+    const schemas = await request(base + "/schemas");
+    $("rmContent").className = "table-wrap";
+    $("rmContentMeta").textContent = label || "";
+    let html = "";
+    let tables = 0;
+    for (const s of schemas) {
+      const list = await request(`${base}/schemas/${encodeURIComponent(s.name)}/tables`);
+      for (const t of list.slice(0, 10)) {
+        tables++;
+        const r = await request(`${base}/schemas/${encodeURIComponent(s.name)}/tables/${encodeURIComponent(t.name)}/rows?limit=10`);
+        html += `<h4 style="margin:10px 0 4px">${esc(s.name)}.${esc(t.name)} · ${r.rows.length} 行</h4>` +
+          "<table><thead><tr>" + r.columns.map(c => `<th>${esc(c)}</th>`).join("") + "</tr></thead><tbody>" +
+          r.rows.map(row => "<tr>" + r.columns.map((_, i) => `<td>${esc(row[i])}</td>`).join("") + "</tr>").join("") +
+          "</tbody></table>";
+      }
+    }
+    $("rmContentMeta").textContent = `${label || ""} · ${schemas.length} 库 · ${tables} 表`;
+    $("rmContent").innerHTML = html || '<div class="empty">无表或需要认证凭据</div>';
   }
 
   function renderServices(res) {
@@ -146,6 +207,10 @@
     $("rmConn").addEventListener("change", e => selectRemoteConn(e.target.value));
     $("btnRemoteScan").addEventListener("click", scan);
     $("btnRemoteTunnels").addEventListener("click", loadTunnels);
+    $("rmSoftware").addEventListener("click", e => {
+      const b = e.target.closest("button[data-lookup]");
+      if (b) lookupDatabase(Number(b.dataset.lookup));
+    });
     $("rmServices").addEventListener("click", e => {
       const b = e.target.closest("button[data-tunnel]");
       if (b) startTunnel(Number(b.dataset.tunnel));
