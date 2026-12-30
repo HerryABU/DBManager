@@ -35,6 +35,23 @@ WebUI 的「目录扫描」页可递归发现 `.db/.sqlite/.sqlite3/.db3/.s3db/.
 - **表结构**：支持新建/删除表、增删列、增删索引，破坏性 DDL 需二次确认；类型白名单与标识符转义防注入。
 - **Redis**：支持新建 String Key、按类型编辑 String/Hash/List/Set/ZSet 值、设置/清除 TTL、删除 Key、FlushDB（二次确认）。
 
+## 远程服务器管理
+
+添加 `ssh` 类型连接后，WebUI「远程服务器」页、TUI（连接页按 `r`）与 CLI 均可自动扫描远程主机：
+
+- 数据库软件与 systemd 服务（含二进制路径、ExecStart、运行状态）、配置文件位置
+- 监听的数据库端口（3306/5432/6379/27017 等），自动区分是否需要 SSH 隧道
+- 常见目录下的 SQLite/数据库文件（可自定义根目录、深度与上限）
+
+对监听端口可一键建立本地 `127.0.0.1` SSH 隧道并生成对应 MySQL/PostgreSQL/Redis 连接；对数据库文件可通过 SFTP 拉取到本地并建连。隧道仅监听本地回环，进程退出自动释放。
+
+```bash
+./dbmanager cli conn add --name remote --type ssh --host <host> --user <user> --password <pwd>
+./dbmanager cli remote scan --conn <id> --json
+./dbmanager cli remote tunnel --conn <id> --port 3306
+./dbmanager cli remote fetch --conn <id> --remote-path /path/to/app.db
+```
+
 ## 认证（可选）
 
 默认本地免登录；设置 `DBM_AUTH_USER` 与 `DBM_AUTH_PASSWORD` 后开启 HMAC 签名的 HttpOnly Session Cookie 登录，未登录访问 API 返回 401，前端自动弹出登录框。
