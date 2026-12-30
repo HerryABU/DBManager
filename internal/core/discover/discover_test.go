@@ -7,6 +7,9 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/HerryABU/DBManager/internal/core/model"
+	"github.com/HerryABU/DBManager/internal/core/sqlengine"
 )
 
 func TestParseConfigAndHelpers(t *testing.T) {
@@ -24,7 +27,7 @@ func TestParseConfigAndHelpers(t *testing.T) {
 }
 
 func TestDiscoverLocal(t *testing.T) {
-	res, err := Discover(context.Background())
+	res, err := Discover(context.Background(), false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,4 +35,26 @@ func TestDiscoverLocal(t *testing.T) {
 		t.Fatal("missing timestamp")
 	}
 	t.Logf("software=%d databases=%d warnings=%d", len(res.Software), len(res.Databases), len(res.Warnings))
+}
+
+func TestInspectSQLiteContent(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "sample.db")
+	conn, err := sqlengine.Open(context.Background(), model.Connection{Type: model.TypeSQLite, FilePath: dbPath})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = conn.Exec("CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT); INSERT INTO items (name) VALUES ('alpha'), ('beta');")
+	_ = conn.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	items := []Database{{Name: "sample.db", Type: "sqlite", Path: dbPath}}
+	contents := Inspect(context.Background(), items, InspectOptions{})
+	if len(contents) != 1 || len(contents[0].Tables) != 1 {
+		t.Fatalf("unexpected inspection: %+v", contents)
+	}
+	tbl := contents[0].Tables[0]
+	if tbl.Name != "items" || len(tbl.Rows) != 2 || tbl.Rows[0][1] != "alpha" {
+		t.Fatalf("unexpected table preview: %+v", tbl)
+	}
 }

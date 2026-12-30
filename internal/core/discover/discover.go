@@ -5,16 +5,23 @@ package discover
 import (
 	"context"
 	"time"
+
+	"github.com/HerryABU/DBManager/internal/core/model"
 )
 
 // Discover probes local database software and the databases inside their data directories.
-func Discover(ctx context.Context) (DiscoveryResult, error) {
+// When inspect is true, it automatically executes lookup queries and returns table/row previews.
+func Discover(ctx context.Context, inspect bool, conns []model.Connection) (DiscoveryResult, error) {
 	sw, warnings := DetectSoftware(ctx)
 	dbs, _, dirWarnings := DetectDataDirs(ctx, sw)
-	return DiscoveryResult{
+	res := DiscoveryResult{
 		Software:  sw,
 		Databases: dbs,
 		Warnings:  append(warnings, dirWarnings...),
 		ScannedAt: time.Now(),
-	}, nil
+	}
+	if inspect {
+		res.Contents = Inspect(ctx, dbs, InspectOptions{Connections: conns})
+	}
+	return res, nil
 }
