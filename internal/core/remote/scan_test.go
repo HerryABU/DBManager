@@ -51,8 +51,17 @@ SVC:postgresql@16-main.service|active|/usr/lib/postgresql/16/bin/postgres`)
 
 func TestBuildScanCommandsSafety(t *testing.T) {
 	cmds := buildScanCommands(Options{Roots: []string{"/home", "/tmp; rm -rf /"}, MaxDepth: 2, MaxFiles: 10})
-	if len(cmds) != 5 {
-		t.Fatalf("expected 5 commands, got %d", len(cmds))
+	if len(cmds) != 6 {
+		t.Fatalf("expected 6 commands, got %d", len(cmds))
+	}
+	parsed := parseRemoteDatabases("DATADIR:/var/lib/mysql\nDB:mysql|nvs_mysql_test|/var/lib/mysql/nvs_mysql_test\nDATADIR:/var/lib/postgresql/16/main\nDB:postgres|16384|/var/lib/postgresql/16/main/base/16384\n",
+		[]Service{{Name: "mysql", Port: 3306}, {Name: "postgres", Port: 5432}}, "192.168.1.191")
+	if len(parsed) != 4 {
+		t.Fatalf("remote databases: %+v", parsed)
+	}
+	dirs := parseDataDirs("DATADIR:/var/lib/mysql\nDATADIR:/var/lib/postgresql/16/main\n")
+	if len(dirs) != 2 {
+		t.Fatalf("data dirs: %+v", dirs)
 	}
 	if strings.Contains(cmds[4], "rm -rf") {
 		t.Fatalf("unsafe root leaked into find command: %s", cmds[4])

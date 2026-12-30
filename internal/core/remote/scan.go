@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/HerryABU/DBManager/internal/core/discover"
 	"github.com/HerryABU/DBManager/internal/core/model"
 )
 
@@ -52,13 +53,15 @@ type DBFile struct {
 
 // ScanResult is the structured output of a remote host scan.
 type ScanResult struct {
-	Host        HostInfo   `json:"host"`
-	Software    []Software `json:"software"`
-	Services    []Service  `json:"services"`
-	ConfigFiles []string   `json:"config_files"`
-	Files       []DBFile   `json:"files"`
-	Warnings    []string   `json:"warnings,omitempty"`
-	ScannedAt   time.Time  `json:"scanned_at"`
+	Host        HostInfo            `json:"host"`
+	Software    []Software          `json:"software"`
+	Services    []Service           `json:"services"`
+	ConfigFiles []string            `json:"config_files"`
+	DataDirs    []string            `json:"data_dirs"`
+	Databases   []discover.Database `json:"databases"`
+	Files       []DBFile            `json:"files"`
+	Warnings    []string            `json:"warnings,omitempty"`
+	ScannedAt   time.Time           `json:"scanned_at"`
 }
 
 var defaultRoots = []string{"/home", "/opt", "/srv", "/data", "/var/www"}
@@ -90,6 +93,8 @@ func Scan(ctx context.Context, c model.Connection, opt Options) (ScanResult, err
 	res.Services = parseServices(outs[2])
 	res.ConfigFiles = parseConfigs(outs[3])
 	res.Files = parseFiles(outs[4], opt.MaxFiles)
+	res.DataDirs = parseDataDirs(outs[5])
+	res.Databases = parseRemoteDatabases(outs[5], res.Services, c.Host)
 	return res, nil
 }
 
@@ -139,6 +144,7 @@ func buildScanCommands(opt Options) []string {
 		"ss -lnt 2>/dev/null || netstat -lnt 2>/dev/null",
 		`for f in /etc/mysql/my.cnf /etc/mysql/mariadb.conf.d/*.cnf /etc/postgresql/*/main/postgresql.conf /etc/redis/redis.conf /etc/mongod.conf; do [ -f "$f" ] && echo "CFG:$f"; done`,
 		findCmd,
+		buildDatabaseCommand(),
 	}
 }
 
