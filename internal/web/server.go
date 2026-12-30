@@ -21,6 +21,7 @@ import (
 	"github.com/HerryABU/DBManager/internal/web/handlers/connections"
 	redishandler "github.com/HerryABU/DBManager/internal/web/handlers/redis"
 	"github.com/HerryABU/DBManager/internal/web/handlers/redisvalue"
+	remotehandler "github.com/HerryABU/DBManager/internal/web/handlers/remote"
 	"github.com/HerryABU/DBManager/internal/web/handlers/scan"
 	sqlhandler "github.com/HerryABU/DBManager/internal/web/handlers/sql"
 	"github.com/HerryABU/DBManager/internal/web/handlers/sqlrows"
@@ -64,6 +65,7 @@ func NewWithKey(cfg *config.Config, mgr *connmgr.Manager, key []byte) (*Server, 
 	redishandler.Handler{Deps: deps}.Register(mux)
 	redisvalue.Handler{Deps: deps}.Register(mux)
 	scan.Handler{Deps: deps}.Register(mux)
+	remotehandler.Handler{Deps: deps}.Register(mux)
 	s.registerStatic(mux)
 	protected := authHandler.Wrap(mux)
 

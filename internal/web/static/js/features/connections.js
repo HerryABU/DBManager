@@ -34,9 +34,10 @@
 
   function toggleFormFields(type) {
     const sql = type === "mysql" || type === "postgres";
+    const hostBased = sql || type === "redis" || type === "ssh";
     document.querySelectorAll("#connForm .sql-only").forEach(el => el.style.display = sql ? "" : "none");
     document.querySelectorAll("#connForm .sqlite-only").forEach(el => el.style.display = type === "sqlite" ? "" : "none");
-    document.querySelectorAll("#connForm .cred-only").forEach(el => el.style.display = (sql || type === "redis") ? "" : "none");
+    document.querySelectorAll("#connForm .cred-only").forEach(el => el.style.display = hostBased ? "" : "none");
     document.querySelectorAll("#connForm .redis-only").forEach(el => el.style.display = type === "redis" ? "" : "none");
   }
 

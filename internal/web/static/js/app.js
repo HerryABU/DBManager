@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 (function (D) {
   D.onSelectConnection = function (c) {
+    if (c && c.type === "ssh") {
+      D.switchTab("remote");
+      D.selectRemoteConn(c.id);
+      return;
+    }
     D.switchTab(c && c.type === "redis" ? "redis" : "sql");
     if (!c) return;
     if (c.type === "redis") D.scanRedis();
@@ -21,6 +26,7 @@
       D.initBrowser();
       D.initRedis();
       if (D.initScan) D.initScan();
+      if (D.initRemote) D.initRemote();
       if (D.initRowsEdit) D.initRowsEdit();
       if (D.initDDLEdit) D.initDDLEdit();
       if (D.initRedisEdit) D.initRedisEdit();

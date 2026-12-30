@@ -16,6 +16,7 @@
       <button data-tab="browser">数据浏览</button>
       <button data-tab="redis">Redis 浏览器</button>
       <button data-tab="scan">目录扫描</button>
+      <button data-tab="remote">远程服务器</button>
     </nav>
     <div class="topbar-right">
       <label for="connSelect">当前连接</label>
@@ -130,6 +131,37 @@
         <div id="scResult" class="table-wrap empty">输入目录并点击「扫描」</div>
       </div>
     </section>
+    <!-- Remote server management -->
+    <section class="page" id="page-remote">
+      <div class="toolbar card">
+        <label>SSH 连接 <select id="rmConn"><option value="">-- 选择 SSH 主机 --</option></select></label>
+        <label>扫描目录（逗号分隔，可空） <input id="rmRoots" style="width:260px" placeholder="/home,/opt,/srv"></label>
+        <label>深度 <input id="rmDepth" type="number" value="4" min="1" max="8" style="width:60px"></label>
+        <label>上限 <input id="rmMax" type="number" value="100" min="1" max="500" style="width:70px"></label>
+        <button class="primary" id="btnRemoteScan">自动扫描</button>
+        <span id="rmHost" class="muted"></span>
+      </div>
+      <div class="split">
+        <div class="sidebar card">
+          <div class="sidebar-head"><strong>数据库软件与服务</strong><button class="mini" id="btnRemoteTunnels">隧道列表</button></div>
+          <div id="rmSoftware" class="tree" style="padding:12px">选择 SSH 连接并扫描</div>
+        </div>
+        <div class="workspace">
+          <div class="card">
+            <div class="result-head"><strong>监听端口 / 配置文件</strong><span id="rmSvcMeta" class="muted"></span></div>
+            <div id="rmServices" class="table-wrap empty">等待扫描</div>
+          </div>
+          <div class="card">
+            <div class="result-head"><strong>发现的数据库文件</strong><span id="rmFileMeta" class="muted"></span></div>
+            <div id="rmFiles" class="table-wrap empty">等待扫描</div>
+          </div>
+          <div class="card" id="rmTunnelCard" style="display:none">
+            <div class="result-head"><strong>活动 SSH 隧道</strong></div>
+            <div id="rmTunnels" class="table-wrap"></div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- Connection modal -->
@@ -146,6 +178,7 @@
               <option value="mysql">MySQL / MariaDB</option>
               <option value="postgres">PostgreSQL</option>
               <option value="redis">Redis</option>
+              <option value="ssh">SSH 远程主机</option>
             </select>
           </label>
           <label class="sql-only">主机 <input id="fHost" placeholder="127.0.0.1"></label>
@@ -240,6 +273,7 @@
   <script src="static/js/features/browser.js"></script>
   <script src="static/js/features/redis.js"></script>
   <script src="static/js/features/scan.js"></script>
+  <script src="static/js/features/remote.js"></script>
   <script src="static/js/editors/rows-edit.js"></script>
   <script src="static/js/editors/ddl-edit.js"></script>
   <script src="static/js/editors/redis-edit.js"></script>
