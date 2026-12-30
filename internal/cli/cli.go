@@ -330,6 +330,7 @@ func NewCommand(cfg *config.Config, mgr *connmgr.Manager) *cobra.Command {
 	redisCmd.AddCommand(keysCmd, getCmd, ttlCmd, infoCmd)
 	root.AddCommand(connCmd, sqlCmd, schemaCmd, redisCmd)
 	addScanCommand(root, cfg, mgr)
+	addRemoteCommand(root, cfg, mgr)
 	return root
 }
 

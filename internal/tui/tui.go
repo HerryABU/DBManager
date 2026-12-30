@@ -12,6 +12,7 @@ import (
 	"github.com/HerryABU/DBManager/internal/config"
 	"github.com/HerryABU/DBManager/internal/core/connmgr"
 	"github.com/HerryABU/DBManager/internal/core/model"
+	"github.com/HerryABU/DBManager/internal/core/remote"
 	"github.com/HerryABU/DBManager/internal/core/scanner"
 	"github.com/HerryABU/DBManager/internal/core/sqlengine"
 	"github.com/charmbracelet/bubbles/textinput"
@@ -32,6 +33,7 @@ var (
 const pageSize = 20
 
 type tuiModel struct {
+	cfg      *config.Config
 	mgr      *connmgr.Manager
 	view     string // conns | sql | redis
 	conns    []model.Connection
@@ -70,6 +72,13 @@ type tuiModel struct {
 	scanDir      textinput.Model
 	scanFiles    []scanner.FileEntry
 	scanCursor   int
+
+	// Remote host scan
+	remoteMode   bool
+	remoteDir    textinput.Model
+	remoteRes    *remote.ScanResult
+	remoteItems  []remoteItem
+	remoteCursor int
 
 	confirmText string
 	confirmFn   func() string
@@ -113,10 +122,14 @@ func newModel(cfg *config.Config, mgr *connmgr.Manager) tuiModel {
 	scanDir := textinput.New()
 	scanDir.Placeholder = "输入要扫描的目录"
 	scanDir.Prompt = "DIR> "
+	remoteDir := textinput.New()
+	remoteDir.Placeholder = "远程扫描目录（可空，逗号分隔）"
+	remoteDir.Prompt = "RDIR> "
 
 	m := tuiModel{
-		mgr: mgr, view: "conns", sqlInput: sqlIn, search: search,
+		cfg: cfg, mgr: mgr, view: "conns", sqlInput: sqlIn, search: search,
 		form: form, rTTL: ttl, scanDir: scanDir, cfgScanRoots: cfg.ScanRoots,
+		remoteDir: remoteDir,
 	}
 	m.reloadConns()
 	return m
@@ -373,6 +386,9 @@ func (m *tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.scanning {
 			return m.updateScan(msg)
 		}
+		if m.remoteMode {
+			return m.updateRemote(msg)
+		}
 		if k == "q" {
 			return m, tea.Quit
 		}
@@ -477,6 +493,8 @@ func (m *tuiModel) updateConns(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.openCurrent()
 	case "s":
 		m.startScan()
+	case "r":
+		m.startRemote()
 	case "a":
 		m.adding = true
 		m.formIdx = 0
@@ -642,6 +660,8 @@ func (m *tuiModel) View() string {
 	}
 	var body string
 	switch {
+	case m.remoteMode:
+		body = m.remoteView()
 	case m.scanning:
 		body = m.scanView()
 	case m.showHelp:
@@ -676,7 +696,7 @@ func (m *tuiModel) connsView() string {
 		return boxStyle.Width(m.width - 4).Render("搜索连接：\n" + m.search.View())
 	}
 	var b strings.Builder
-	b.WriteString(accentStyle.Render("连接列表") + "  " + dimStyle.Render("(a 新增 / s 目录扫描 / t 测试 / d 删除 / Enter 进入)") + "\n")
+	b.WriteString(accentStyle.Render("连接列表") + "  " + dimStyle.Render("(a 新增 / s 目录扫描 / r 远程扫描 / t 测试 / d 删除 / Enter 进入)") + "\n")
 	if len(m.filtered) == 0 {
 		b.WriteString(dimStyle.Render("暂无连接，按 a 新建"))
 	}
@@ -820,7 +840,7 @@ func (m *tuiModel) helpView() string {
 			"Enter             执行 / 进入 / 提交\n" +
 			"Esc               返回上一级\n" +
 			"/                 搜索连接\n" +
-			"a / s / t / d      新增 / 目录扫描 / 测试 / 删除连接\n" +
+			"a / s / r / t / d  新增 / 本地扫描 / 远程扫描 / 测试 / 删除连接\n" +
 			"← / →             切换 schema\n" +
 			"PgUp / PgDn       结果集翻页\n" +
 			"n / t / c / d      Redis 下一页 / 设 TTL / 清 TTL / 删除\n" +
