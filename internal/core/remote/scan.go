@@ -135,7 +135,7 @@ func buildScanCommands(opt Options) []string {
 
 	return []string{
 		"whoami; hostname; grep -m1 '^PRETTY_NAME' /etc/os-release 2>/dev/null",
-		`for c in mysql mariadb mysqld mariadbd psql postgres pg_ctl redis-server redis-cli sqlite3 mongosh; do p=$(command -v "$c" 2>/dev/null); [ -n "$p" ] && echo "BIN:$c=$p"; done; for s in $(systemctl list-unit-files --type=service --no-pager 2>/dev/null | awk '/mysql|mariadb|postgres|redis|mongod/{print $1}'); do echo "SVC:$s|$(systemctl is-active "$s" 2>/dev/null)|$(systemctl show -p ExecStart --value "$s" 2>/dev/null)"; done`,
+		`for c in mysql mariadb mysqld mariadbd psql postgres pg_ctl redis-server redis-cli sqlite3 mongosh; do p=$(command -v "$c" 2>/dev/null); [ -n "$p" ] && echo "BIN:$c=$p"; done; for s in $(systemctl list-units --type=service --all --no-pager 2>/dev/null | awk '/mysql|mariadb|postgres|redis|mongod/{print $1}'); do echo "SVC:$s|$(systemctl is-active "$s" 2>/dev/null)|$(systemctl show -p ExecStart --value "$s" 2>/dev/null)"; done`,
 		"ss -lnt 2>/dev/null || netstat -lnt 2>/dev/null",
 		`for f in /etc/mysql/my.cnf /etc/mysql/mariadb.conf.d/*.cnf /etc/postgresql/*/main/postgresql.conf /etc/redis/redis.conf /etc/mongod.conf; do [ -f "$f" ] && echo "CFG:$f"; done`,
 		findCmd,
@@ -185,7 +185,29 @@ func parseSoftware(out string) []Software {
 			}
 		}
 	}
-	return sortedSoftware(byName)
+	return mergeMySQLMariaDB(sortedSoftware(byName))
+}
+
+func mergeMySQLMariaDB(list []Software) []Software {
+	maria, mysql := -1, -1
+	for i, s := range list {
+		if s.Name == "mariadb" {
+			maria = i
+		}
+		if s.Name == "mysql" {
+			mysql = i
+		}
+	}
+	if maria < 0 || mysql < 0 {
+		return list
+	}
+	if list[maria].Binary == "" {
+		list[maria].Binary = list[mysql].Binary
+	}
+	if list[mysql].Running {
+		list[maria].Running = true
+	}
+	return append(list[:mysql], list[mysql+1:]...)
 }
 
 func serviceName(unit string) string {
@@ -261,7 +283,7 @@ func parseServices(out string) []Service {
 		bind := addr[:idx]
 		outServices = append(outServices, Service{
 			Name: name, Bind: bind, Port: port,
-			TunnelRequired: bind == "127.0.0.1" || bind == "::1" || bind == "localhost",
+			TunnelRequired: bind == "127.0.0.1" || bind == "::1" || bind == "[::1]" || bind == "localhost",
 		})
 	}
 	return outServices

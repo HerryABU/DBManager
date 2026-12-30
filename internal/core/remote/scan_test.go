@@ -19,6 +19,10 @@ SVC:postgresql@16-main.service|active|/usr/lib/postgresql/16/bin/postgres`)
 	if len(sw) != 4 {
 		t.Fatalf("software count: %+v", sw)
 	}
+	merged := parseSoftware("BIN:mysql=/usr/bin/mysql\nSVC:mariadb.service|active|/usr/sbin/mariadbd")
+	if len(merged) != 1 || merged[0].Name != "mariadb" || merged[0].Binary != "/usr/bin/mysql" || !merged[0].Running {
+		t.Fatalf("mariadb/mysql merge failed: %+v", merged)
+	}
 	foundMaria := false
 	for _, s := range sw {
 		if s.Name == "mariadb" && s.Running && strings.Contains(s.ExecStart, "mariadbd") {
@@ -28,8 +32,8 @@ SVC:postgresql@16-main.service|active|/usr/lib/postgresql/16/bin/postgres`)
 	if !foundMaria {
 		t.Fatalf("mariadb detection failed: %+v", sw)
 	}
-	svcs := parseServices("LISTEN 0 80 127.0.0.1:3306 0.0.0.0:*\nLISTEN 0 200 0.0.0.0:6379 0.0.0.0:*\nLISTEN 0 128 0.0.0.0:22 0.0.0.0:*")
-	if len(svcs) != 2 || !svcs[0].TunnelRequired || svcs[1].TunnelRequired || svcs[1].Name != "redis" {
+	svcs := parseServices("LISTEN 0 80 127.0.0.1:3306 0.0.0.0:*\nLISTEN 0 200 [::1]:5432 [::]:*\nLISTEN 0 200 0.0.0.0:6379 0.0.0.0:*\nLISTEN 0 128 0.0.0.0:22 0.0.0.0:*")
+	if len(svcs) != 3 || !svcs[0].TunnelRequired || !svcs[1].TunnelRequired || svcs[2].TunnelRequired || svcs[2].Name != "redis" {
 		t.Fatalf("services: %+v", svcs)
 	}
 	cfg := parseConfigs("CFG:/etc/mysql/my.cnf\nCFG:/etc/postgresql/16/main/postgresql.conf\n")
