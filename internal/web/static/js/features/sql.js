@@ -1,6 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 (function (D) {
   const { $, esc, state, toast, request, fail, confirmBox, renderTable, switchTab, currentConn } = D;
+  let autoSQL = "";
+
+  function quoteIdent(c, name) {
+    if (c.type === "mysql") return "`" + String(name).replace(/`/g, "``") + "`";
+    return '"' + String(name).replace(/"/g, '""') + '"';
+  }
+
+  function selectSQL(c, schema, table) {
+    return `SELECT * FROM ${quoteIdent(c, schema)}.${quoteIdent(c, table)} LIMIT 100;`;
+  }
 
   async function loadTree() {
     const c = currentConn();
@@ -11,6 +21,7 @@
       $("schemaTree").innerHTML = state.schemas.map(s =>
         `<div class="schema">${esc(s.name)}</div><div data-schema="${esc(s.name)}"></div>`).join("");
       for (const s of state.schemas) await loadTablesFor(s.name, true);
+      await autoPreview();
     } catch (e) { fail(e); }
   }
 
@@ -27,6 +38,22 @@
       if (schema === state.schema) state.tables = tables;
       return tables;
     } catch (e) { fail(e); return []; }
+  }
+
+  // Automatically preview the first table so database contents show without clicking Execute.
+  async function autoPreview() {
+    const c = currentConn();
+    if (!c || c.type === "redis") return;
+    const input = $("sqlInput");
+    const cur = input.value.trim();
+    if (cur !== "" && cur !== autoSQL) return; // keep user-authored SQL intact
+    const schema = state.schema || state.schemas[0]?.name || "";
+    let tables = state.tables;
+    if (!tables || !tables.length) tables = await loadTablesFor(schema, false);
+    if (!tables || !tables.length) return;
+    autoSQL = selectSQL(c, schema, tables[0].name);
+    input.value = autoSQL;
+    await runSQL(false);
   }
 
   async function runSQL(force) {
@@ -57,14 +84,16 @@
 
   function init() {
     $("btnRefreshTree").addEventListener("click", loadTree);
-    $("schemaTree").addEventListener("click", e => {
+    $("schemaTree").addEventListener("click", async e => {
       const b = e.target.closest("button[data-table]");
       if (!b) return;
       const c = currentConn();
+      if (!c) return;
       const schema = b.dataset.schema, table = b.dataset.table;
-      const q = (c.type === "mysql" ? "`" : '"');
-      $("sqlInput").value = `SELECT * FROM ${q}${schema}${q}.${q}${table}${q} LIMIT 100;`;
       switchTab("sql");
+      autoSQL = selectSQL(c, schema, table);
+      $("sqlInput").value = autoSQL;
+      await runSQL(false);
     });
     $("btnRunSQL").addEventListener("click", () => runSQL(false));
     $("sqlInput").addEventListener("keydown", e => {

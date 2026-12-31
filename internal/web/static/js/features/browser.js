@@ -9,6 +9,7 @@
       state.schemas = await request(`/connections/${encodeURIComponent(c.id)}/schemas`);
       $("brSchema").innerHTML = state.schemas.map(s => `<option value="${esc(s.name)}">${esc(s.name)}</option>`).join("");
       state.schema = state.schemas[0]?.name || "";
+      state.brOffset = 0;
       await loadBrowserTables();
     } catch (e) { fail(e); }
   }
@@ -19,14 +20,31 @@
     const schema = $("brSchema").value || state.schema;
     try {
       state.tables = await request(`/connections/${encodeURIComponent(c.id)}/schemas/${encodeURIComponent(schema)}/tables`);
+      const prev = $("brTable").value;
       $("brTable").innerHTML = state.tables.map(t => `<option value="${esc(t.name)}">${esc(t.name)}</option>`).join("");
+      if (prev && state.tables.some(t => t.name === prev)) $("brTable").value = prev;
+      else $("brTable").value = state.tables[0]?.name || "";
+      state.brOffset = 0;
+      if ($("brTable").value) {
+        await D.loadRows();
+      } else {
+        $("brTitle").textContent = `${schema} — 数据`;
+        $("brMeta").textContent = "0 张表";
+        $("brResult").className = "table-wrap empty";
+        $("brResult").textContent = "该库暂无表";
+      }
     } catch (e) { fail(e); }
   }
 
   async function loadRows() {
     const c = currentConn();
     const table = $("brTable").value;
-    if (!c || c.type === "redis" || !table) { toast("请选择 SQL 连接与表", "error"); return; }
+    if (!c || c.type === "redis") return;
+    if (!table) {
+      $("brResult").className = "table-wrap empty";
+      $("brResult").textContent = "该库暂无表";
+      return;
+    }
     const schema = $("brSchema").value || "";
     try {
       const r = await request(`/connections/${encodeURIComponent(c.id)}/schemas/${encodeURIComponent(schema)}/tables/${encodeURIComponent(table)}/rows?limit=${state.brLimit}&offset=${state.brOffset}`);
@@ -59,11 +77,12 @@
   }
 
   function init() {
-    $("brSchema").addEventListener("change", loadBrowserTables);
-    $("btnLoadRows").addEventListener("click", () => { state.brOffset = 0; loadRows(); });
+    $("brSchema").addEventListener("change", () => { state.brOffset = 0; loadBrowserTables(); });
+    $("brTable").addEventListener("change", () => { state.brOffset = 0; D.loadRows(); });
+    $("btnLoadRows").addEventListener("click", () => { state.brOffset = 0; D.loadRows(); });
     $("btnLoadSchema").addEventListener("click", loadSchemaInfo);
-    $("btnPrevPage").addEventListener("click", () => { state.brOffset = Math.max(0, state.brOffset - state.brLimit); loadRows(); });
-    $("btnNextPage").addEventListener("click", () => { state.brOffset += state.brLimit; loadRows(); });
+    $("btnPrevPage").addEventListener("click", () => { state.brOffset = Math.max(0, state.brOffset - state.brLimit); D.loadRows(); });
+    $("btnNextPage").addEventListener("click", () => { state.brOffset += state.brLimit; D.loadRows(); });
   }
 
   D.loadBrowserSchemas = loadBrowserSchemas;
