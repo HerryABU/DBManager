@@ -70,6 +70,20 @@ WebUI 的「目录扫描」页可递归发现 `.db/.sqlite/.sqlite3/.db3/.s3db/.
 
 默认本地免登录；设置 `DBM_AUTH_USER` 与 `DBM_AUTH_PASSWORD` 后开启 HMAC 签名的 HttpOnly Session Cookie 登录，未登录访问 API 返回 401，前端自动弹出登录框。
 
+## 后台常驻与持久化
+
+`dbmanager web` 支持脱离终端/SSH 会话的后台常驻运行（setsid / DETACHED_PROCESS），启动后父进程立即返回：
+
+```bash
+./dbmanager web --daemon --addr 127.0.0.1:8080
+./dbmanager web --status
+./dbmanager web --stop
+```
+
+- PID 文件：`<data_dir>/dbmanager.pid`；实际监听地址写入 `<data_dir>/dbmanager.state`，`--status` 据此显示真实 URL
+- 日志文件：`<data_dir>/dbmanager.log`
+- 连接配置（凭据加密）、SFTP 拉取的数据库文件等持久化在数据目录，服务重启后仍然保留
+
 ## 配置与密钥
 
 配置文件默认位于 `%LOCALAPPDATA%\dbmanager\config.json`（Linux/macOS: `~/.config/dbmanager/config.json`），可用 `DBM_CONFIG` 指定。支持环境变量覆盖：
