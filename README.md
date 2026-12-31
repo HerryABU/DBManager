@@ -29,6 +29,23 @@ go build -o dbmanager ./cmd/dbmanager
 
 WebUI 的「目录扫描」页可递归发现 `.db/.sqlite/.sqlite3/.db3/.s3db/.sdb` 文件并一键导入为 SQLite 连接；可用 `DBM_SCAN_ROOTS`（分号或逗号分隔）限制允许扫描的根目录。
 
+## 数据库管理向导（WebUI 默认首页）
+
+「数据库管理」页按三步工作流组织：
+
+1. **选择数据库种类**：SQLite / MySQL(MariaDB) / PostgreSQL / Redis
+2. **选择数据库**：列出该种类下已保存连接对应的数据库与自动发现的数据库，点击「管理 & 修改」进入对应管理页（SQL 工作区 / Redis 浏览器）
+3. **创建数据库**：选择种类后点击「+ 创建数据库」，创建成功自动保存为连接并打开管理
+
+| 种类 | 创建行为 | 可选参数 |
+|---|---|---|
+| SQLite | 新建 `.db` 文件（不覆盖已有文件；默认保存到 `<data_dir>/databases/<名称>.db`） | 自定义文件路径 |
+| MySQL / MariaDB | 在选定服务器执行 `CREATE DATABASE ... CHARACTER SET utf8mb4` | 同时创建用户（`CREATE USER` + `GRANT ALL`）并以其凭据保存连接 |
+| PostgreSQL | 在选定服务器执行 `CREATE DATABASE` | 同时创建登录角色（`CREATE ROLE ... LOGIN PASSWORD`）并设为库 owner |
+| Redis | 绑定逻辑 DB 号并验证连接（Redis 本身没有 CREATE DATABASE） | 写入初始 String 键值及 TTL |
+
+API：`GET /api/dbmanage/catalog` 返回按种类分组的数据库与服务器；`POST /api/dbmanage/create` 创建数据库并保存连接；`POST /api/dbmanage/open` 将自动发现的数据库解析为连接（SQLite 自动建连接，MySQL/PostgreSQL 复用已保存服务器凭据）。
+
 ## 在线编辑
 
 - **数据行**：数据浏览页支持新增行、按主键编辑行（明确区分 NULL 与空串）、删除行（二次确认），全部参数化执行。
