@@ -27,18 +27,24 @@ type Config struct {
 }
 
 // Default returns configuration with safe local-only defaults.
+// DBM_DATA_DIR is honored before any HOME/XDG lookup so the server can start
+// under service managers (e.g. systemd) that do not define HOME.
 func Default() (*Config, error) {
-	base, err := os.UserConfigDir()
-	if err != nil {
-		base, err = os.UserHomeDir()
+	dataDir := os.Getenv("DBM_DATA_DIR")
+	if dataDir == "" {
+		base, err := os.UserConfigDir()
 		if err != nil {
-			return nil, err
+			base, err = os.UserHomeDir()
+			if err != nil {
+				return nil, err
+			}
 		}
+		dataDir = filepath.Join(base, "dbmanager")
 	}
 	return &Config{
 		Addr:                  "127.0.0.1:8080",
 		BasePath:              "/",
-		DataDir:               filepath.Join(base, "dbmanager"),
+		DataDir:               dataDir,
 		LogLevel:              "info",
 		AllowMultiStatement:   false,
 		DisableDangerousRedis: false,
