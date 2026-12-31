@@ -21,6 +21,7 @@ import (
 	"github.com/HerryABU/DBManager/internal/web/handlers/connections"
 	dbmanagehandler "github.com/HerryABU/DBManager/internal/web/handlers/dbmanage"
 	"github.com/HerryABU/DBManager/internal/web/handlers/discover"
+	passwordhandler "github.com/HerryABU/DBManager/internal/web/handlers/password"
 	redishandler "github.com/HerryABU/DBManager/internal/web/handlers/redis"
 	"github.com/HerryABU/DBManager/internal/web/handlers/redisvalue"
 	remotehandler "github.com/HerryABU/DBManager/internal/web/handlers/remote"
@@ -70,6 +71,7 @@ func NewWithKey(cfg *config.Config, mgr *connmgr.Manager, key []byte) (*Server, 
 	remotehandler.Handler{Deps: deps}.Register(mux)
 	discover.Handler{Deps: deps}.Register(mux)
 	dbmanagehandler.Handler{Deps: deps}.Register(mux)
+	passwordhandler.Handler{Deps: deps}.Register(mux)
 	s.registerStatic(mux)
 	protected := authHandler.Wrap(mux)
 
