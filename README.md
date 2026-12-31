@@ -84,6 +84,25 @@ WebUI 的「目录扫描」页可递归发现 `.db/.sqlite/.sqlite3/.db3/.s3db/.
 - 日志文件：`<data_dir>/dbmanager.log`
 - 连接配置（凭据加密）、SFTP 拉取的数据库文件等持久化在数据目录，服务重启后仍然保留
 
+### systemd 服务（Linux 开机自启）
+
+`deploy/systemd/dbmanager.service` 提供常驻 unit 模板（`Restart=always`、`WantedBy=multi-user.target`）：
+
+```bash
+sudo install -m 0755 dbmanager /usr/local/bin/dbmanager
+sudo mkdir -p /var/lib/dbmanager && sudo chmod 700 /var/lib/dbmanager
+sudo cp deploy/systemd/dbmanager.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now dbmanager
+sudo systemctl status dbmanager        # 查看状态
+sudo journalctl -u dbmanager -f        # 查看日志
+```
+
+- 数据目录 `DBM_DATA_DIR=/var/lib/dbmanager`（凭据加密存储、密钥与连接配置），重启后保留
+- 监听 `0.0.0.0:8080`，可从局域网访问；仅本机使用时可改为 `127.0.0.1:8080`
+- 进程被终止后由 systemd 在 3 秒后自动拉起；主机重启后随 `multi-user.target` 自动启动
+
+
 ## 配置与密钥
 
 配置文件默认位于 `%LOCALAPPDATA%\dbmanager\config.json`（Linux/macOS: `~/.config/dbmanager/config.json`），可用 `DBM_CONFIG` 指定。支持环境变量覆盖：
