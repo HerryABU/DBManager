@@ -27,6 +27,7 @@
           <button class="mini" data-act="use" data-id="${esc(c.id)}">选择</button>
           <button class="mini" data-act="test" data-id="${esc(c.id)}">测试</button>
           <button class="mini" data-act="edit" data-id="${esc(c.id)}">编辑</button>
+          ${c.type !== "sqlite" && c.type !== "ssh" ? `<button class="mini" data-act="pwd" data-id="${esc(c.id)}">改密</button>` : ""}
           <button class="mini" data-act="del" data-id="${esc(c.id)}">删除</button>
         </div></div>`;
     }).join("");
@@ -108,7 +109,14 @@
       const c = state.conns.find(x => x.id === id);
       if (act === "use") selectConnection(id);
       else if (act === "edit") openModal(c);
-      else if (act === "test") {
+      else if (act === "pwd") {
+        if (D.openPasswordModal) {
+          D.openPasswordModal({
+            type: c.type, connectionId: c.id, connectionName: c.name,
+            host: c.host || "", port: c.port || 0, user: c.user || ""
+          });
+        }
+      } else if (act === "test") {
         try { await request(`/connections/${encodeURIComponent(id)}/test`, { method: "POST" }); toast("连接成功", "ok"); }
         catch (err) { fail(err); }
       } else if (act === "del") {

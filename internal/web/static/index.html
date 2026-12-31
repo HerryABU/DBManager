@@ -298,6 +298,29 @@
     </div>
   </div>
 
+  <!-- Password modal -->
+  <div class="modal-bg" id="pwdModal" style="display:none">
+    <div class="modal card">
+      <h3 id="pwdTitle">修改密码</h3>
+      <form id="pwdForm">
+        <div class="form-grid">
+          <label>数据库类型 <input id="pwTypeLabel" disabled></label>
+          <label>目标服务器 <input id="pwServer" disabled></label>
+          <label>当前管理员用户 <input id="pwUser" placeholder="root / postgres"></label>
+          <label>当前管理员密码 <input id="pwOld" type="password" autocomplete="new-password"></label>
+          <label>要改密码的账号 <input id="pwTarget" placeholder="例如 root"></label>
+          <label>新密码 <input id="pwNew" type="password" autocomplete="new-password" required></label>
+          <label>确认新密码 <input id="pwConfirm" type="password" autocomplete="new-password" required></label>
+        </div>
+        <div class="muted" style="margin-top:8px" id="pwHint"></div>
+        <div class="modal-actions">
+          <button type="button" id="btnCancelPwd">取消</button>
+          <button type="submit" class="primary">修改密码</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Confirm modal -->
   <div class="modal-bg" id="confirmModal" style="display:none">
     <div class="modal card">
@@ -313,6 +336,7 @@
   <div id="toast" class="toast" style="display:none"></div>
   <script>window.DBM_BASE = "__DBM_BASE__";</script>
   <script src="static/js/core.js"></script>
+  <script src="static/js/features/password.js"></script>
   <script src="static/js/features/connections.js"></script>
   <script src="static/js/features/dbmanage.js"></script>
   <script src="static/js/features/sql.js"></script>

@@ -151,6 +151,7 @@
         <strong>${esc(k.label)} · 选择数据库</strong>
         <span style="display:flex;gap:8px;align-items:center">
           <button class="mini" id="btnDmBack">← 重新选择种类</button>
+          ${k.type !== "sqlite" ? '<button class="mini" id="btnDmPwd">修改密码</button>' : ""}
           <button class="primary mini" id="btnDmToggleCreate">${showCreate ? "收起创建表单" : "+ 创建数据库"}</button>
         </span>
       </div>
@@ -166,6 +167,18 @@
   function bindStep2(k) {
     const back = $("btnDmBack");
     if (back) back.addEventListener("click", backToKinds);
+    const pwd = $("btnDmPwd");
+    if (pwd) {
+      pwd.addEventListener("click", () => {
+        const srv = (k.servers || []).find(x => x.connection_id) || (k.servers || [])[0] || {};
+        if (D.openPasswordModal) {
+          D.openPasswordModal({
+            type: k.type, connectionId: srv.connection_id || "", connectionName: srv.name || k.label,
+            host: srv.host || "", port: srv.port || 0, user: srv.user || ""
+          });
+        }
+      });
+    }
     const toggle = $("btnDmToggleCreate");
     if (toggle) toggle.addEventListener("click", () => { showCreate = !showCreate; renderStep2(); });
     $("dmStep2").querySelectorAll("[data-open]").forEach(btn => {
