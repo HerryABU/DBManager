@@ -11,7 +11,8 @@
   <header class="topbar">
     <div class="brand">DBManager <span class="badge">WebUI</span></div>
     <nav class="tabs" id="tabs">
-      <button data-tab="connections" class="active">连接管理</button>
+      <button data-tab="dbmanage" class="active">数据库管理</button>
+      <button data-tab="connections">连接管理</button>
       <button data-tab="sql">SQL 工作区</button>
       <button data-tab="browser">数据浏览</button>
       <button data-tab="redis">Redis 浏览器</button>
@@ -27,8 +28,25 @@
   </header>
 
   <main>
+    <!-- Database management wizard -->
+    <section class="page active" id="page-dbmanage">
+      <div class="page-head">
+        <h2>数据库管理</h2>
+        <div class="dm-head-right">
+          <div class="steps" id="dbSteps">
+            <span class="step active" data-step="1">1 选择数据库种类</span>
+            <span class="step" data-step="2">2 选择数据库</span>
+            <span class="step" data-step="3">3 管理 &amp; 修改</span>
+          </div>
+          <button class="mini" id="btnDmRefresh">刷新</button>
+        </div>
+      </div>
+      <div id="dmStep1" class="card-grid dm-kinds"></div>
+      <div id="dmStep2" style="display:none"></div>
+    </section>
+
     <!-- Connections -->
-    <section class="page active" id="page-connections">
+    <section class="page" id="page-connections">
       <div class="page-head">
         <h2>连接管理</h2>
         <button class="primary" id="btnAddConn">+ 新建连接</button>
@@ -296,6 +314,7 @@
   <script>window.DBM_BASE = "__DBM_BASE__";</script>
   <script src="static/js/core.js"></script>
   <script src="static/js/features/connections.js"></script>
+  <script src="static/js/features/dbmanage.js"></script>
   <script src="static/js/features/sql.js"></script>
   <script src="static/js/features/browser.js"></script>
   <script src="static/js/features/redis.js"></script>

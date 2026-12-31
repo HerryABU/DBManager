@@ -22,6 +22,7 @@
         if (b) D.switchTab(b.dataset.tab);
       });
       D.initConnections();
+      if (D.initDbManage) D.initDbManage();
       D.initSQL();
       D.initBrowser();
       D.initRedis();
