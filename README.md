@@ -48,9 +48,23 @@ API：`GET /api/dbmanage/catalog` 返回按种类分组的数据库与服务器�
 
 ## 在线编辑
 
+- **自动显示**：选择连接后自动预览首个表的数据（无需点击「执行」）；点击左侧表名立即自动执行 `SELECT` 并展示结果；数据浏览页选择表或切换 Schema 自动加载数据；修改行/结构后自动刷新列表、结构与结果。
 - **数据行**：数据浏览页支持新增行、按主键编辑行（明确区分 NULL 与空串）、删除行（二次确认），全部参数化执行。
 - **表结构**：支持新建/删除表、增删列、增删索引，破坏性 DDL 需二次确认；类型白名单与标识符转义防注入。
 - **Redis**：支持新建 String Key、按类型编辑 String/Hash/List/Set/ZSet 值、设置/清除 TTL、删除 Key、FlushDB（二次确认）。
+
+## 修改密码
+
+WebUI 在「连接管理」卡片（MySQL / PostgreSQL / Redis 连接的「改密」按钮）与「数据库管理」向导第 2 步的「修改密码」按钮提供修改账号密码：
+
+| 类型 | 执行方式 |
+|---|---|
+| MySQL / MariaDB | `ALTER USER '账号'@'主机' IDENTIFIED BY ...`；当前连接账号通过 `CURRENT_USER()` 自动解析主机，其他账号从 `mysql.user` 查找 |
+| PostgreSQL | `ALTER ROLE "账号" WITH PASSWORD ...`（账号不存在会报错） |
+| Redis | `CONFIG SET requirepass ...` 修改默认用户密码（或 `ACL SETUSER <用户> >密码`） |
+| SQLite | 不支持密码（返回明确提示） |
+
+修改成功后自动同步本工具中匹配该服务器（及账号）的已保存连接密码，业务语句与日志中密码以 `<redacted>` 替代。API：`POST /api/password/change`（`type`、`connection_id` 或 `host/port/user/password`、`target_user`、`new_password`，Redis 可选 `target_user` 指定 ACL 用户）。
 
 ## 自动探测与内容查找
 
