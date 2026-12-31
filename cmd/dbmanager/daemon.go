@@ -3,6 +3,7 @@
 package main
 
 import (
+	"encoding/json"
 	"net/http"
 	"os"
 	"strings"
@@ -10,6 +11,36 @@ import (
 
 	"github.com/HerryABU/DBManager/internal/core/daemon"
 )
+
+type daemonState struct {
+	Addr     string `json:"addr"`
+	BasePath string `json:"base_path"`
+	PID      int    `json:"pid,omitempty"`
+}
+
+func statePath(pidFile string) string {
+	return strings.TrimSuffix(pidFile, ".pid") + ".state"
+}
+
+func writeState(pidFile string, st daemonState) error {
+	b, err := json.Marshal(st)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(statePath(pidFile), b, 0o600)
+}
+
+func readState(pidFile string) (daemonState, bool) {
+	b, err := os.ReadFile(statePath(pidFile))
+	if err != nil {
+		return daemonState{}, false
+	}
+	var st daemonState
+	if err := json.Unmarshal(b, &st); err != nil {
+		return daemonState{}, false
+	}
+	return st, true
+}
 
 func healthURL(addr, basePath string) string {
 	host := addr

@@ -76,8 +76,12 @@ func main() {
 			if statusMode {
 				st, _ := daemon.StatusOf(pidFile)
 				st.LogFile = logFile
+				shownAddr, shownBase := cfg.Addr, cfg.BasePath
+				if saved, ok := readState(pidFile); ok {
+					shownAddr, shownBase = saved.Addr, saved.BasePath
+				}
 				if st.Running {
-					fmt.Printf("running pid=%d url=%s pid_file=%s log_file=%s\n", st.PID, displayURL(cfg.Addr, cfg.BasePath), pidFile, logFile)
+					fmt.Printf("running pid=%d url=%s pid_file=%s log_file=%s\n", st.PID, displayURL(shownAddr, shownBase), pidFile, logFile)
 					return nil
 				}
 				fmt.Printf("not running pid_file=%s log_file=%s\n", pidFile, logFile)
@@ -88,6 +92,7 @@ func main() {
 				if err != nil {
 					return err
 				}
+				_ = os.Remove(statePath(pidFile))
 				fmt.Printf("stopped pid=%d\n", pid)
 				return nil
 			}
@@ -112,6 +117,7 @@ func main() {
 					_, _ = daemon.Stop(pidFile)
 					return fmt.Errorf("daemon failed to start: %s\n%s", detail, logTail(logFile, 800))
 				}
+				_ = writeState(pidFile, daemonState{Addr: cfg.Addr, BasePath: cfg.BasePath, PID: pid})
 				fmt.Printf("DBManager WebUI started in background\n  url:      %s\n  pid:      %d\n  pid_file: %s\n  log_file: %s\n",
 					displayURL(cfg.Addr, cfg.BasePath), pid, pidFile, logFile)
 				return nil

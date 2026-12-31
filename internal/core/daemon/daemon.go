@@ -100,6 +100,15 @@ func Stop(pidFile string) (int, error) {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
+	_ = proc.Kill()
+	forceDeadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(forceDeadline) {
+		if !alive(st.PID) {
+			_ = os.Remove(pidFile)
+			return st.PID, nil
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
 	return st.PID, fmt.Errorf("daemon pid %d did not exit in time", st.PID)
 }
 
