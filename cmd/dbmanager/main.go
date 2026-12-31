@@ -3,15 +3,19 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
+	"time"
 
 	"github.com/HerryABU/DBManager/internal/cli"
 	"github.com/HerryABU/DBManager/internal/config"
 	"github.com/HerryABU/DBManager/internal/core/connmgr"
+	"github.com/HerryABU/DBManager/internal/core/daemon"
 	"github.com/HerryABU/DBManager/internal/crypto"
 	"github.com/HerryABU/DBManager/internal/tui"
 	"github.com/HerryABU/DBManager/internal/web"
@@ -53,6 +57,7 @@ func main() {
 	}
 	root.PersistentFlags().StringVar(&logLevel, "log-level", "", "debug|info|warn|error (or DBM_LOG_LEVEL)")
 
+	var daemonMode, stopMode, statusMode, daemonChild bool
 	webCmd := &cobra.Command{
 		Use:   "web",
 		Short: "Start the WebUI server (default 127.0.0.1:8080)",
@@ -62,9 +67,54 @@ func main() {
 			}
 			if basePath != "" {
 				cfg.BasePath = basePath
-				if err := cfg.Normalize(); err != nil {
+			}
+			if err := cfg.Normalize(); err != nil {
+				return err
+			}
+			pidFile := filepath.Join(cfg.DataDir, "dbmanager.pid")
+			logFile := filepath.Join(cfg.DataDir, "dbmanager.log")
+			if statusMode {
+				st, _ := daemon.StatusOf(pidFile)
+				st.LogFile = logFile
+				if st.Running {
+					fmt.Printf("running pid=%d url=%s pid_file=%s log_file=%s\n", st.PID, displayURL(cfg.Addr, cfg.BasePath), pidFile, logFile)
+					return nil
+				}
+				fmt.Printf("not running pid_file=%s log_file=%s\n", pidFile, logFile)
+				return fmt.Errorf("daemon is not running")
+			}
+			if stopMode {
+				pid, err := daemon.Stop(pidFile)
+				if err != nil {
 					return err
 				}
+				fmt.Printf("stopped pid=%d\n", pid)
+				return nil
+			}
+			if daemonMode && !daemonChild {
+				bin, err := os.Executable()
+				if err != nil {
+					return err
+				}
+				args := []string{"web", "--daemon-child", "--addr", cfg.Addr, "--base-path", cfg.BasePath}
+				if logLevel != "" {
+					args = append(args, "--log-level", logLevel)
+				}
+				pid, err := daemon.Spawn(bin, args, pidFile, logFile)
+				if errors.Is(err, daemon.ErrAlreadyRunning) {
+					fmt.Printf("already running pid=%d url=%s\n", pid, displayURL(cfg.Addr, cfg.BasePath))
+					return nil
+				}
+				if err != nil {
+					return err
+				}
+				if ok, detail := waitHealthy(cfg.Addr, cfg.BasePath, 10*time.Second, pidFile); !ok {
+					_, _ = daemon.Stop(pidFile)
+					return fmt.Errorf("daemon failed to start: %s\n%s", detail, logTail(logFile, 800))
+				}
+				fmt.Printf("DBManager WebUI started in background\n  url:      %s\n  pid:      %d\n  pid_file: %s\n  log_file: %s\n",
+					displayURL(cfg.Addr, cfg.BasePath), pid, pidFile, logFile)
+				return nil
 			}
 			srv, err := web.NewWithKey(cfg, mgr, protector.Key())
 			if err != nil {
@@ -77,6 +127,11 @@ func main() {
 	}
 	webCmd.Flags().StringVar(&addr, "addr", "", "listen address (or DBM_ADDR)")
 	webCmd.Flags().StringVar(&basePath, "base-path", "", "URL base path (or DBM_BASE_PATH)")
+	webCmd.Flags().BoolVar(&daemonMode, "daemon", false, "run in background (detached), with PID and log files")
+	webCmd.Flags().BoolVar(&stopMode, "stop", false, "stop the background daemon")
+	webCmd.Flags().BoolVar(&statusMode, "status", false, "show background daemon status")
+	webCmd.Flags().BoolVar(&daemonChild, "daemon-child", false, "internal detached child flag")
+	_ = webCmd.Flags().MarkHidden("daemon-child")
 
 	tuiCmd := &cobra.Command{
 		Use:   "tui",
