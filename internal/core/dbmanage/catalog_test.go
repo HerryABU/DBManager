@@ -12,6 +12,7 @@ import (
 func TestBuildCatalogMergesSavedAndDiscovered(t *testing.T) {
 	conns := []model.Connection{
 		{ID: "c1", Name: "prod", Type: model.TypeMySQL, Host: "127.0.0.1", Port: 3306, User: "root", Database: "nvs_mysql_test"},
+		{ID: "c3", Name: "mysql-server", Type: model.TypeMySQL, Host: "127.0.0.1", Port: 3306, User: "root"},
 		{ID: "c2", Name: "local", Type: model.TypeSQLite, FilePath: "/data/app.db"},
 	}
 	discovered := []discover.Database{

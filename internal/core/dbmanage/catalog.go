@@ -57,16 +57,12 @@ func BuildCatalog(conns []model.Connection, discovered []discover.Database) Cata
 				ConnectionID: c.ID, Source: "saved", Saved: true,
 			})
 		case model.TypeMySQL, model.TypePostgres:
-			dbName := c.Database
-			if dbName == "" {
-				dbName = c.Name
-			}
-			if dbName != "" {
-				key := fmt.Sprintf("%s|%s|%d|%s", c.Type, strings.ToLower(c.Host), c.Port, dbName)
+			if c.Database != "" {
+				key := fmt.Sprintf("%s|%s|%d|%s", c.Type, strings.ToLower(c.Host), c.Port, c.Database)
 				if !seenDB[key] {
 					seenDB[key] = true
 					k.Databases = append(k.Databases, DatabaseItem{
-						Name: dbName, Type: c.Type, Host: c.Host, Port: c.Port,
+						Name: c.Database, Type: c.Type, Host: c.Host, Port: c.Port,
 						ConnectionID: c.ID, Source: "saved", Saved: true,
 					})
 				}
