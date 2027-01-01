@@ -54,6 +54,12 @@ func DetectRunningMySQLInstances(ctx context.Context) []DBInstance {
 			continue
 		}
 		inst := parseMySQLProcess(ctx, bin, args)
+		if inst.DataDir == "" && inst.ConfigPath == "" {
+			if dir, cfg := mysqlDataDir(); dir != "" {
+				inst.DataDir = dir
+				inst.ConfigPath = cfg
+			}
+		}
 		key := inst.Type + "|" + inst.ConfigPath + "|" + inst.DataDir + "|" + strconv.Itoa(inst.Port)
 		if seen[key] {
 			continue
