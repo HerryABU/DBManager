@@ -52,8 +52,34 @@ func DetectSoftware(ctx context.Context) ([]Software, []string) {
 			}
 		}
 	}
+	// Running instances reveal custom installation paths (e.g. /opt/mysql8).
+	instances := DetectRunningMySQLInstances(ctx)
+	runningMySQL := false
+	for _, inst := range instances {
+		if inst.Type == "mysql" {
+			runningMySQL = true
+		}
+		s, ok := found[inst.Type]
+		if !ok {
+			s = &Software{Name: inst.Type}
+			found[inst.Type] = s
+		}
+		if inst.Binary != "" {
+			s.Binary = inst.Binary
+		}
+		if inst.Version != "" {
+			s.Version = inst.Version
+		}
+		if inst.DataDir != "" {
+			s.DataDir = inst.DataDir
+		}
+		if inst.ConfigPath != "" {
+			s.ConfigPath = inst.ConfigPath
+		}
+	}
 	// MariaDB commonly provides mysql/mysqld compatibility binaries.
-	if m, ok := found["mariadb"]; ok {
+	// Only merge them away when no distinct MySQL server is running.
+	if m, ok := found["mariadb"]; ok && !runningMySQL {
 		if my, ok2 := found["mysql"]; ok2 {
 			if m.Binary == "" {
 				m.Binary = my.Binary

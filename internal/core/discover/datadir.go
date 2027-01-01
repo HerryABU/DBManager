@@ -4,6 +4,7 @@ package discover
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -30,31 +31,56 @@ func DetectDataDirs(ctx context.Context, sw []Software) ([]Database, map[string]
 	}
 
 	if has("mysql") || has("mariadb") {
-		typ := "mysql"
-		if has("mariadb") {
-			typ = "mariadb"
+		instances := DetectRunningMySQLInstances(ctx)
+		if len(instances) == 0 {
+			typ := "mysql"
+			if has("mariadb") {
+				typ = "mariadb"
+			}
+			dir, cfg := mysqlDataDir()
+			if dir != "" {
+				port := 3306
+				if typ == "mariadb" {
+					port = 3306
+				}
+				instances = append(instances, DBInstance{
+					Type: typ, DataDir: dir, ConfigPath: cfg, Host: "127.0.0.1", Port: port,
+				})
+			}
 		}
-		dir, cfg := mysqlDataDir()
-		if dir != "" {
-			dirs[typ] = dir
-			entries, err := os.ReadDir(dir)
+		seen := map[string]bool{}
+		for _, inst := range instances {
+			if inst.DataDir == "" {
+				continue
+			}
+			key := inst.Type
+			if dirs[key] != "" {
+				key = inst.Type + ":" + strconv.Itoa(inst.Port)
+			}
+			dirs[key] = inst.DataDir
+			entries, err := os.ReadDir(inst.DataDir)
 			if err != nil {
-				warnings = append(warnings, "read "+dir+": "+err.Error())
+				warnings = append(warnings, "read "+inst.DataDir+": "+err.Error())
 			} else {
 				for _, e := range entries {
-					if e.IsDir() && !strings.HasPrefix(e.Name(), ".") {
-						dbs = append(dbs, Database{
-							Name: e.Name(), Type: typ, Path: filepath.Join(dir, e.Name()), Source: "datadir",
-						})
+					if !e.IsDir() || !isMySQLDatabaseDir(e.Name()) {
+						continue
 					}
+					dk := fmt.Sprintf("%s|%s|%d|%s", inst.Type, inst.Host, inst.Port, e.Name())
+					if seen[dk] {
+						continue
+					}
+					seen[dk] = true
+					dbs = append(dbs, Database{
+						Name: e.Name(), Type: inst.Type, Path: filepath.Join(inst.DataDir, e.Name()),
+						Host: inst.Host, Port: inst.Port, Source: "datadir",
+					})
 				}
 			}
-			if cfg != "" {
-				for i := range sw {
-					if sw[i].Name == typ {
-						sw[i].DataDir = dir
-						sw[i].ConfigPath = cfg
-					}
+			for i := range sw {
+				if sw[i].Name == inst.Type && sw[i].DataDir == "" {
+					sw[i].DataDir = inst.DataDir
+					sw[i].ConfigPath = inst.ConfigPath
 				}
 			}
 		}
@@ -202,6 +228,17 @@ func parseConfigValue(path, key string) string {
 		}
 	}
 	return ""
+}
+
+func isMySQLDatabaseDir(name string) bool {
+	if name == "" || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "#") || strings.HasPrefix(name, "@") {
+		return false
+	}
+	switch strings.ToLower(name) {
+	case "mysql-files", "mysql-files.old", "lost+found":
+		return false
+	}
+	return true
 }
 
 func isNumeric(s string) bool {

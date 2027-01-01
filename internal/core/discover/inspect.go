@@ -178,16 +178,29 @@ func inspectRedis(ctx context.Context, db Database, conns []model.Connection, it
 }
 
 func pickConnection(conns []model.Connection, db Database) (model.Connection, bool) {
-	for _, c := range conns {
-		if c.Type == "redis" && db.Type == "redis" {
-			return c, true
+	compatible := func(c model.Connection) bool {
+		if c.Type == "redis" || db.Type == "redis" {
+			return c.Type == "redis" && db.Type == "redis"
 		}
 		if db.Type == "mysql" || db.Type == "mariadb" {
-			if c.Type == "mysql" || c.Type == "mariadb" {
+			return c.Type == "mysql" || c.Type == "mariadb"
+		}
+		return c.Type == db.Type
+	}
+	hostOK := func(c model.Connection) bool {
+		return db.Host == "" || db.Host == "127.0.0.1" || db.Host == "localhost" ||
+			strings.EqualFold(c.Host, db.Host)
+	}
+	if db.Port > 0 {
+		for _, c := range conns {
+			if compatible(c) && c.Port == db.Port && hostOK(c) {
 				return c, true
 			}
 		}
-		if c.Type == db.Type && c.Type != model.TypeRedis {
+		return model.Connection{}, false
+	}
+	for _, c := range conns {
+		if compatible(c) {
 			return c, true
 		}
 	}
