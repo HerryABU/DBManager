@@ -25,7 +25,7 @@ type InspectOptions struct {
 func Inspect(ctx context.Context, dbs []Database, opt InspectOptions) []DatabaseContent {
 	maxDB := opt.MaxDatabases
 	if maxDB <= 0 {
-		maxDB = 12
+		maxDB = 16
 	}
 	maxTables := opt.MaxTables
 	if maxTables <= 0 {
@@ -35,8 +35,9 @@ func Inspect(ctx context.Context, dbs []Database, opt InspectOptions) []Database
 	if maxRows <= 0 {
 		maxRows = 20
 	}
-	out := make([]DatabaseContent, 0, minInt(len(dbs), maxDB))
-	for _, db := range dbs {
+	selected := interleaveDatabases(dbs, maxDB)
+	out := make([]DatabaseContent, 0, len(selected))
+	for _, db := range selected {
 		if len(out) >= maxDB {
 			break
 		}
@@ -205,6 +206,43 @@ func pickConnection(conns []model.Connection, db Database) (model.Connection, bo
 		}
 	}
 	return model.Connection{}, false
+}
+
+// interleaveDatabases selects databases round-robin across server instances
+// so a large instance cannot crowd out others under the inspection cap.
+func interleaveDatabases(dbs []Database, limit int) []Database {
+	if limit <= 0 {
+		return nil
+	}
+	groups := map[string][]Database{}
+	keys := []string{}
+	for _, db := range dbs {
+		key := fmt.Sprintf("%s|%s|%d", db.Type, db.Host, db.Port)
+		if _, ok := groups[key]; !ok {
+			keys = append(keys, key)
+		}
+		groups[key] = append(groups[key], db)
+	}
+	pos := make(map[string]int, len(keys))
+	out := make([]Database, 0, minInt(len(dbs), limit))
+	for len(out) < limit {
+		added := false
+		for _, k := range keys {
+			if pos[k] >= len(groups[k]) {
+				continue
+			}
+			out = append(out, groups[k][pos[k]])
+			pos[k]++
+			added = true
+			if len(out) >= limit {
+				break
+			}
+		}
+		if !added {
+			break
+		}
+	}
+	return out
 }
 
 func minInt(a, b int) int {
